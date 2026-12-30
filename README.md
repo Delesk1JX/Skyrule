@@ -12,15 +12,15 @@
 
 </div>
 
-> **Status: early development.** There are no releases yet. The first build targets NeoForge 1.21.1. Fabric and Forge ports, including 1.20.1 and 26.1.2, are planned after it.
+> **Status: early development.** There are no release files yet. The NeoForge 1.21.1 build compiles and runs; personal weather and the remaining loaders still need in-game testing. Fabric and Forge ports, including 1.20.1 and 26.1.2, are planned after it.
 
 ## What it does
 
-Minecraft has three weather states: clear, rain and thunder. Skyrule puts a small rule engine on top of them.
+Minecraft has three weather states: clear, rain and thunder. Skyrule puts a rule engine on top of them.
 
 - **Default weather.** Set the weather a dimension starts with and keep it until something changes it. Without a default, the vanilla weather cycle runs as before.
 - **Timed weather.** Change the weather for a set time. When the timer runs out, the previous weather or the vanilla cycle takes over.
-- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, intervals, time of day, or a command. Narrow them down by dimension, biome, current weather, player permissions or tags, chance and cooldown.
+- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, intervals or a command. Narrow them down by dimension, biome, current weather, player permissions or tags, chance and cooldown.
 - **Priorities.** Several rules can want different weather at once. The highest priority wins; when it expires, the next one takes over.
 - **Two scopes.** Dimension rules change the real weather and affect everyone. Player rules change only what one player sees and hears; the server weather stays the same.
 - **Survives restarts.** Active weather and timers are saved with the world.
@@ -30,40 +30,84 @@ Skyrule does not add new weather visuals. It controls vanilla clear, rain and th
 
 ## Rules
 
-Simple rules are JSON files in a datapack and reload with `/reload`. Scripts are JavaScript files in the mod's config folder, run on Rhino with a small weather API and no access to Java classes. Both use the same engine.
+JSON rules are datapack files at `data/<namespace>/skyrule/rules/<name>.json`. They reload with `/reload`:
 
-Planned syntax, not final:
+```json
+{
+  "trigger": {"type": "advancement", "id": "minecraft:story/enter_the_nether"},
+  "action": {
+    "type": "weather",
+    "dimension": "minecraft:overworld",
+    "weather": "thunder",
+    "duration": "5m",
+    "priority": 10
+  }
+}
+```
+
+A default sky for a dimension is a load rule:
+
+```json
+{
+  "trigger": "load",
+  "action": {"type": "default", "dimension": "minecraft:overworld", "weather": "clear"}
+}
+```
+
+Scripts are JavaScript files in `config/skyrule/scripts/`. An example is generated on first start. They run in Rhino with a small weather API and no access to Java classes:
 
 ```js
-PlayerEvents.advancement(event => {
-    if (event.id !== "minecraft:story/enter_the_nether") return;
+PlayerEvents.advancement("minecraft:story/enter_the_nether", event => {
+    Weather.set("minecraft:overworld", "thunder", { duration: "5m", priority: 10 });
+});
 
-    Weather.set("minecraft:overworld", "thunder", {
-        duration: "5m",
-        priority: 10
-    });
+PlayerEvents.death(event => {
+    Weather.setForPlayer(event.player, "rain", { duration: "2m", priority: 10 });
 });
 ```
+
+Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md).
+
+## Commands
+
+`/skyrule` requires permission level 2 by default. The level can be changed in the server config.
+
+| Command | What it does |
+| --- | --- |
+| `/skyrule status [dimension]` | Current weather and active rules, with source, priority and time left |
+| `/skyrule weather <clear\|rain\|thunder> <duration> [dimension] [priority]` | Set dimension weather. Default priority is 100 |
+| `/skyrule player <player> <clear\|rain\|thunder> <duration> [priority]` | Set personal, visual-only weather |
+| `/skyrule clear [dimension]` | Cancel active dimension rules; defaults stay |
+| `/skyrule clearplayer <player>` | Cancel personal weather for a player |
+| `/skyrule trigger <id> [player]` | Fire a `command` trigger |
+| `/skyrule rules` | List loaded rules, defaults and load warnings |
+| `/skyrule reload` | Reload data packs and scripts |
+
+Durations look like `30s`, `5m`, `2h`, `1d` or `forever`. A weather rule without a duration stays until it is replaced or cleared.
+
+The server config is `config/skyrule-server.toml`: personal weather toggle, command permission level, and script instruction and call-depth limits.
 
 ## Supported versions
 
 | Minecraft | Loaders | Status |
 | --- | --- | --- |
-| 1.21.1 | NeoForge | In development |
+| 1.21.1 | NeoForge | Works in development |
 | 1.21.1 | Fabric | Planned |
 | 1.20.1 | Forge, Fabric | Planned |
 | 26.1.2 | NeoForge, Fabric | Planned |
 
 ## Building
 
-Requires JDK 21. Run from the repository root:
+Requires JDK 21.
 
 ```
 ./gradlew build
+./gradlew test
+./gradlew runServer
 ```
 
-On Windows use `gradlew.bat build`. The jar lands in `build/libs`.
+On Windows use `gradlew.bat`. The jar lands in `build/libs`.
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE). Bundled third-party components are listed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

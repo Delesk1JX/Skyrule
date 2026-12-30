@@ -1,5 +1,7 @@
 <div align="center">
 
+<img src="docs/icon.png" alt="Skyrule" width="192"/>
+
 # Skyrule
 
 <img src="https://img.shields.io/badge/Minecraft-1.21.1%20first-62B47A?style=for-the-badge" alt="Minecraft 1.21.1 first"/> <img src="https://img.shields.io/badge/Loaders-NeoForge%20first%20%C2%B7%20Fabric%20%C2%B7%20Forge-DF8A3A?style=for-the-badge" alt="NeoForge first, Fabric and Forge planned"/> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>

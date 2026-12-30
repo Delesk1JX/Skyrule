@@ -8,6 +8,7 @@
     "Delesk1JX"
   ],
   "license": "MIT",
+  "icon": "assets/skyrule/icon.png",
   "environment": "*",
   "entrypoints": {
     "main": [

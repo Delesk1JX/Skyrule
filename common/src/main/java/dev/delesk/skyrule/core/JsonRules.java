@@ -222,7 +222,7 @@ public final class JsonRules {
                 throw error("the advancement trigger takes no \"every\"");
             }
             if (id != null) {
-                ResourceLocation parsed = ResourceLocation.tryParse(id);
+                ResourceLocation parsed = ResourceIds.tryParse(id);
                 if (parsed == null) {
                     throw error("invalid advancement id \"" + id + "\"");
                 }
@@ -271,7 +271,7 @@ public final class JsonRules {
         Set<ResourceLocation> dimensions = new LinkedHashSet<>();
         if (object.has("dimension")) {
             for (String value : stringOrArray(object.get("dimension"), "conditions.dimension")) {
-                ResourceLocation id = ResourceLocation.tryParse(value);
+                ResourceLocation id = ResourceIds.tryParse(value);
                 if (id == null) {
                     throw error("invalid dimension \"" + value + "\"");
                 }
@@ -285,7 +285,7 @@ public final class JsonRules {
             String value = requiredString(object, "biome", "conditions");
             biomeTag = value.startsWith("#");
             String raw = biomeTag ? value.substring(1) : value;
-            biome = ResourceLocation.tryParse(raw);
+            biome = ResourceIds.tryParse(raw);
             if (biome == null) {
                 throw error("invalid biome \"" + value + "\"");
             }
@@ -437,7 +437,7 @@ public final class JsonRules {
             return null;
         }
         String value = requiredString(object, "dimension", "action");
-        ResourceLocation dimension = ResourceLocation.tryParse(value);
+        ResourceLocation dimension = ResourceIds.tryParse(value);
         if (dimension == null) {
             throw error("invalid dimension \"" + value + "\"");
         }

@@ -75,7 +75,7 @@ public final class Claim {
             case "PLAYER" -> Scope.PLAYER;
             default -> null;
         };
-        ResourceLocation dimension = ResourceLocation.tryParse(tag.getString("dimension"));
+        ResourceLocation dimension = ResourceIds.tryParse(tag.getString("dimension"));
         WeatherType weather = WeatherType.parse(tag.getString("weather"));
         if (scope == null || dimension == null || weather == null) {
             return null;

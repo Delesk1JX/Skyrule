@@ -25,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  * All methods run on the server thread.
  */
 public final class WeatherEngine {
-    public static final ResourceLocation OVERWORLD = ResourceLocation.tryParse("minecraft:overworld");
+    public static final ResourceLocation OVERWORLD = ResourceIds.tryParse("minecraft:overworld");
     private static final float LEVEL_STEP = 0.01F;
     private static final int BIOME_CHECK_INTERVAL = 10;
     private static final Comparator<Claim> ORDER = Comparator
@@ -72,20 +72,29 @@ public final class WeatherEngine {
     // Claims
     // ---------------------------------------------------------------------
 
+    private static ResourceLocation weatherKey(ResourceLocation dimension) {
+        return Platform.get().weatherKey(dimension);
+    }
+
     public void addClaim(String source, Scope scope, ResourceLocation dimension, @Nullable UUID player, WeatherType weather,
                          long durationTicks, int priority, boolean declarative) {
+        if (scope == Scope.DIMENSION) {
+            dimension = weatherKey(dimension);
+        }
+        ResourceLocation target = dimension;
         long now = this.gameTime();
-        this.data.claims().removeIf(claim -> claim.source.equals(source) && claim.matchesTarget(scope, dimension, player));
+        this.data.claims().removeIf(claim -> claim.source.equals(source) && claim.matchesTarget(scope, target, player));
         long expiresAt = durationTicks > 0L ? now + durationTicks : -1L;
         int effectivePriority = declarative ? Claim.DEFAULT_PRIORITY : priority;
-        Claim claim = new Claim(source, scope, dimension, player, weather, effectivePriority, expiresAt,
+        Claim claim = new Claim(source, scope, target, player, weather, effectivePriority, expiresAt,
                 this.data.takeSequence(), declarative);
         this.data.claims().add(claim);
         this.data.markDirty();
     }
 
     public boolean cancelDimensionClaims(ResourceLocation dimension, boolean includeDeclarative) {
-        return this.data.claims().removeIf(claim -> claim.scope == Scope.DIMENSION && claim.dimension.equals(dimension)
+        ResourceLocation target = weatherKey(dimension);
+        return this.data.claims().removeIf(claim -> claim.scope == Scope.DIMENSION && claim.dimension.equals(target)
                 && (includeDeclarative || !claim.declarative)) && this.markDirty();
     }
 
@@ -121,9 +130,10 @@ public final class WeatherEngine {
 
     @Nullable
     public Claim winner(Scope scope, @Nullable ResourceLocation dimension, @Nullable UUID player, long now) {
+        ResourceLocation target = scope == Scope.DIMENSION && dimension != null ? weatherKey(dimension) : dimension;
         Claim best = null;
         for (Claim claim : this.data.claims()) {
-            if (claim.scope != scope || claim.expired(now) || !claim.matchesTarget(scope, dimension, player)) {
+            if (claim.scope != scope || claim.expired(now) || !claim.matchesTarget(scope, target, player)) {
                 continue;
             }
             if (best == null || ORDER.compare(claim, best) > 0) {
@@ -139,9 +149,10 @@ public final class WeatherEngine {
     }
 
     public List<Claim> claimsFor(Scope scope, @Nullable ResourceLocation dimension, @Nullable UUID player, long now) {
+        ResourceLocation target = scope == Scope.DIMENSION && dimension != null ? weatherKey(dimension) : dimension;
         List<Claim> result = new ArrayList<>();
         for (Claim claim : this.data.claims()) {
-            if (claim.scope == scope && !claim.expired(now) && claim.matchesTarget(scope, dimension, player)) {
+            if (claim.scope == scope && !claim.expired(now) && claim.matchesTarget(scope, target, player)) {
                 result.add(claim);
             }
         }
@@ -150,9 +161,10 @@ public final class WeatherEngine {
     }
 
     public boolean controlsDimension(ServerLevel level) {
+        ResourceLocation target = weatherKey(level.dimension().location());
         long now = this.gameTime();
         for (Claim claim : this.data.claims()) {
-            if (claim.scope == Scope.DIMENSION && !claim.expired(now) && claim.dimension.equals(level.dimension().location())) {
+            if (claim.scope == Scope.DIMENSION && !claim.expired(now) && claim.dimension.equals(target)) {
                 return true;
             }
         }
@@ -171,7 +183,7 @@ public final class WeatherEngine {
         }
         ServerLevel level = this.server.getLevel(dimensionKey(dimension));
         return level == null ? WeatherType.CLEAR
-                : WeatherType.of(level.getLevelData().isRaining(), level.getLevelData().isThundering());
+                : WeatherType.of(Platform.get().isRaining(level), Platform.get().isThundering(level));
     }
 
     // ---------------------------------------------------------------------
@@ -246,7 +258,7 @@ public final class WeatherEngine {
         boolean targetRaining = target.raining();
         boolean targetThundering = target.thundering();
 
-        level.setWeatherParameters(0, 0, targetRaining, targetThundering);
+        Platform.get().applyWeather(level, targetRaining, targetThundering);
 
         float oldRain = state.rainLevel;
         float oldThunder = state.thunderLevel;
@@ -368,7 +380,7 @@ public final class WeatherEngine {
             rainLevel = forcedState.rainLevel;
             thunderLevel = forcedState.thunderLevel;
         } else {
-            raining = level.getLevelData().isRaining();
+            raining = Platform.get().isRaining(level);
             rainLevel = Platform.get().rainLevel(level);
             thunderLevel = Platform.get().thunderLevel(level);
         }
@@ -398,7 +410,7 @@ public final class WeatherEngine {
         if (forcedState != null) {
             return new View(forcedState.raining, forcedState.rainLevel, forcedState.thunderLevel);
         }
-        return new View(level.getLevelData().isRaining(), Platform.get().rainLevel(level), Platform.get().thunderLevel(level));
+        return new View(Platform.get().isRaining(level), Platform.get().rainLevel(level), Platform.get().thunderLevel(level));
     }
 
     private static ClientboundGameEventPacket eventPacket(boolean raining, float param) {
@@ -472,7 +484,7 @@ public final class WeatherEngine {
 
         static ForcedState seed(ServerLevel level) {
             ForcedState state = new ForcedState();
-            state.raining = level.getLevelData().isRaining();
+            state.raining = Platform.get().isRaining(level);
             state.rainLevel = Platform.get().rainLevel(level);
             state.thunderLevel = Platform.get().thunderLevel(level);
             return state;

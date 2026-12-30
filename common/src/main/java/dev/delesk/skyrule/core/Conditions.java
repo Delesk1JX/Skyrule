@@ -63,7 +63,7 @@ public final class Conditions {
                     }
                 }
             }
-            if (this.permission >= 0 && !event.player.hasPermissions(this.permission)) {
+            if (this.permission >= 0 && !dev.delesk.skyrule.platform.Platform.get().hasPlayerPermission(event.player, this.permission)) {
                 return false;
             }
             if (this.tag != null && !event.player.getTags().contains(this.tag)) {

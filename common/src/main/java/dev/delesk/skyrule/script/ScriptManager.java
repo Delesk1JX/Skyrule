@@ -9,6 +9,7 @@ import dev.delesk.skyrule.core.DefaultSpec;
 import dev.delesk.skyrule.core.DurationParser;
 import dev.delesk.skyrule.core.GameEvent;
 import dev.delesk.skyrule.core.RegisteredRule;
+import dev.delesk.skyrule.core.ResourceIds;
 import dev.delesk.skyrule.core.RuleRegistry;
 import dev.delesk.skyrule.core.Scope;
 import dev.delesk.skyrule.core.WeatherEngine;
@@ -271,7 +272,7 @@ public final class ScriptManager {
                 if (args.length == 1 && args[0] instanceof Function fn) {
                     function = fn;
                 } else if (acceptsFilter && args.length == 2 && args[0] instanceof CharSequence id && args[1] instanceof Function fn) {
-                    ResourceLocation parsed = ResourceLocation.tryParse(id.toString());
+                    ResourceLocation parsed = ResourceIds.tryParse(id.toString());
                     if (parsed == null) {
                         throw error("PlayerEvents." + name + " got an invalid advancement id \"" + id + "\"");
                     }
@@ -395,7 +396,7 @@ public final class ScriptManager {
         if (index >= args.length) {
             throw error(where + " needs a dimension id");
         }
-        ResourceLocation id = ResourceLocation.tryParse(stringArg(args[index], where + " dimension"));
+        ResourceLocation id = ResourceIds.tryParse(stringArg(args[index], where + " dimension"));
         if (id == null) {
             throw error(where + " got an invalid dimension id \"" + args[index] + "\"");
         }

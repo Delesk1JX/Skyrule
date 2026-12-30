@@ -12,6 +12,7 @@ import dev.delesk.skyrule.core.DefaultSpec;
 import dev.delesk.skyrule.core.DurationParser;
 import dev.delesk.skyrule.core.GameEvent;
 import dev.delesk.skyrule.core.RegisteredRule;
+import dev.delesk.skyrule.core.ResourceIds;
 import dev.delesk.skyrule.core.Scope;
 import dev.delesk.skyrule.core.WeatherEngine;
 import dev.delesk.skyrule.core.WeatherType;
@@ -42,7 +43,7 @@ public final class SkyruleCommands {
 
     public static void register(CommandDispatcher<CommandSourceStack> dispatcher) {
         dispatcher.register(Commands.literal("skyrule")
-                .requires(source -> source.hasPermission(dev.delesk.skyrule.platform.Platform.get().commandPermissionLevel()))
+                .requires(source -> dev.delesk.skyrule.platform.Platform.get().hasCommandPermission(source, dev.delesk.skyrule.platform.Platform.get().commandPermissionLevel()))
                 .then(Commands.literal("status")
                         .executes(context -> status(context, defaultDimension(context.getSource())))
                         .then(Commands.argument("dimension", ResourceLocationArgument.id())
@@ -186,7 +187,7 @@ public final class SkyruleCommands {
             out.append(" (dimension is not loaded)");
         } else {
             out.append(String.format(java.util.Locale.ROOT, " (server: rain=%s, thunder=%s, levels: rain=%.2f, thunder=%.2f)",
-                    level.getLevelData().isRaining(), level.getLevelData().isThundering(),
+                    platform.isRaining(level), platform.isThundering(level),
                     platform.rainLevel(level), platform.thunderLevel(level)));
         }
 

@@ -44,6 +44,36 @@ public final class ForgePlatform implements SkyrulePlatform {
     }
 
     @Override
+    public net.minecraft.resources.ResourceLocation weatherKey(net.minecraft.resources.ResourceLocation dimension) {
+        return dimension;
+    }
+
+    @Override
+    public boolean isRaining(Level level) {
+        return level.getLevelData().isRaining();
+    }
+
+    @Override
+    public boolean isThundering(Level level) {
+        return level.getLevelData().isThundering();
+    }
+
+    @Override
+    public void applyWeather(net.minecraft.server.level.ServerLevel level, boolean raining, boolean thundering) {
+        level.setWeatherParameters(0, 0, raining, thundering);
+    }
+
+    @Override
+    public boolean hasPlayerPermission(net.minecraft.server.level.ServerPlayer player, int level) {
+        return player.hasPermissions(level);
+    }
+
+    @Override
+    public boolean hasCommandPermission(net.minecraft.commands.CommandSourceStack source, int level) {
+        return source.hasPermission(level);
+    }
+
+    @Override
     public boolean personalWeather() {
         return ForgeConfig.PERSONAL_WEATHER.get();
     }

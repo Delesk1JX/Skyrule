@@ -14,7 +14,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. Both 1.21.1 builds have been checked in a dev client and on a dev server. The 1.20.1 Fabric build runs a dev server, and the Forge 1.20.1 jar runs on a production Forge server; their in-game client checks and the 26.1.2 port are still to come.
+> **Status: early development.** There are no release files yet. Both 1.21.1 builds and the Fabric 1.20.1 build have been checked in a dev client and on a dev server. The Forge 1.20.1 jar runs on a production Forge server; its in-game client check and the 26.1.2 port are still to come.
 
 ## What it does
 
@@ -96,7 +96,7 @@ The server config has the personal weather toggle, command permission level, and
 | 1.21.1 | NeoForge | Works and tested in a dev client and server |
 | 1.21.1 | Fabric | Works and tested in a dev client and server |
 | 1.20.1 | Forge | Builds; tested on a production Forge server, client check pending |
-| 1.20.1 | Fabric | Builds; tested on a dev server, client check pending |
+| 1.20.1 | Fabric | Works and tested in a dev client and server |
 | 26.1.2 | NeoForge, Fabric | Planned |
 
 ## Building

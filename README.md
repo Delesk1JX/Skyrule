@@ -14,7 +14,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. All four builds for 1.21.1 and 1.20.1 (NeoForge, Fabric and Forge) have been checked in a dev client and on a server. The 26.1.2 builds for NeoForge and Fabric run on a dev server; their in-game client checks are still to come. On 26.1.2 weather is server-wide, see below.
+> **Status: early development.** There are no release files yet. All six builds for 1.21.1, 1.20.1 and 26.1.2 (NeoForge, Fabric and Forge) have been checked in a dev client and on a server. On 26.1.2 weather is server-wide, see below.
 
 ## What it does
 
@@ -97,7 +97,7 @@ The server config has the personal weather toggle, command permission level, and
 | 1.21.1 | Fabric | Works and tested in a dev client and server |
 | 1.20.1 | Forge | Works and tested in a dev client and server |
 | 1.20.1 | Fabric | Works and tested in a dev client and server |
-| 26.1.2 | NeoForge, Fabric | Builds; verified on a dev server, client check pending |
+| 26.1.2 | NeoForge, Fabric | Works and tested in a dev client and server |
 
 ## Building
 

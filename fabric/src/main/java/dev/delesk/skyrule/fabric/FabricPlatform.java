@@ -12,6 +12,11 @@ public final class FabricPlatform implements SkyrulePlatform {
     }
 
     @Override
+    public dev.delesk.skyrule.platform.WeatherStore loadStore(net.minecraft.server.MinecraftServer server) {
+        return FabricWeatherStore.get(server);
+    }
+
+    @Override
     public float rainLevel(Level level) {
         return level.rainLevel;
     }

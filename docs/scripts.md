@@ -115,7 +115,7 @@ WeatherEvents.command("storm", event => {
 
 Skyrule runs scripts in Rhino's interpreted mode with no access to Java classes, `Packages`, `java`, file loading or process control. `console.log`, `console.info`, `console.warn` and `console.error` write to the server log with the file name.
 
-The server config sets the script limits. On NeoForge the file is `config/skyrule-server.toml` (`scripts.handlerInstructionLimit`, `scripts.loadInstructionLimit`, `scripts.maxCallDepth`). On Fabric it is `config/skyrule-server.json` with the same fields as `scriptHandlerInstructionLimit`, `scriptLoadInstructionLimit` and `scriptMaxCallDepth`.
+The server config sets the script limits. On NeoForge the file is `config/skyrule-server.toml` (`scripts.handlerInstructionLimit`, `scripts.loadInstructionLimit`, `scripts.maxCallDepth`). Fabric uses `config/skyrule-server.json` with the same fields as `scriptHandlerInstructionLimit`, `scriptLoadInstructionLimit` and `scriptMaxCallDepth`. Forge 1.20.1 keeps its TOML at `world/serverconfig/skyrule-server.toml`.
 
 - handler instruction limit: instructions one handler call may run (default 5,000,000);
 - load instruction limit: instructions one file may run while loading (default 20,000,000);

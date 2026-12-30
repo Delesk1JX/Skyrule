@@ -12,6 +12,11 @@ public final class NeoForgePlatform implements SkyrulePlatform {
     }
 
     @Override
+    public dev.delesk.skyrule.platform.WeatherStore loadStore(net.minecraft.server.MinecraftServer server) {
+        return NeoForgeWeatherStore.get(server);
+    }
+
+    @Override
     public float rainLevel(Level level) {
         return level.rainLevel;
     }

@@ -1,0 +1,78 @@
+plugins {
+    id 'fabric-loom'
+    id 'java-library'
+}
+
+version = "${mod_version}+${mc1201_minecraft_version}-fabric"
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+def clientRunDir = '../run/fabric-1.20.1/client'
+def serverRunDir = '../run/fabric-1.20.1/server'
+
+loom {
+    accessWidenerPath = file('src/main/resources/skyrule.accesswidener')
+
+    runs {
+        client {
+            client()
+            runDir = clientRunDir
+        }
+        server {
+            server()
+            runDir = serverRunDir
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${mc1201_minecraft_version}"
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${mc1201_fabric_loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${mc1201_fabric_api_version}"
+
+    // Nested in the mod jar: the game does not ship a JavaScript runtime.
+    implementation include('org.mozilla:rhino:1.9.3')
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            version: project.version,
+            mod_id : mod_id,
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(['fabric.mod.json']) {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+jar {
+    from(rootProject.file('LICENSE')) {
+        rename { 'LICENSE_skyrule' }
+    }
+}

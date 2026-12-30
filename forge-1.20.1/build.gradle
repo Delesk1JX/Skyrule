@@ -1,0 +1,124 @@
+plugins {
+    id 'java-library'
+    id 'net.minecraftforge.gradle' version '[6.0.24,6.2)'
+    id 'org.spongepowered.mixin'
+}
+
+jarJar.enable()
+
+version = "${mod_version}+${mc1201_minecraft_version}-forge"
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(17)
+    withSourcesJar()
+}
+
+def forgeClientRun = rootProject.file('run/forge-1.20.1/client')
+def forgeServerRun = rootProject.file('run/forge-1.20.1/server')
+
+minecraft {
+    mappings channel: 'official', version: mc1201_minecraft_version
+    copyIdeResources = true
+
+    runs {
+        configureEach {
+            workingDirectory = project.file('run')
+        }
+
+        client {
+            property 'forge.logging.console.level', 'info'
+            workingDirectory = forgeClientRun
+            args '--mixin.config', 'skyrule.forge.mixins.json'
+        }
+
+        server {
+            property 'forge.logging.console.level', 'info'
+            workingDirectory = forgeServerRun
+            args '--nogui', '--mixin.config', 'skyrule.forge.mixins.json'
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+    maven {
+        name = 'Sponge'
+        url = 'https://repo.spongepowered.org/repository/maven-public/'
+        content {
+            includeGroup 'org.spongepowered'
+        }
+    }
+}
+
+sourceSets {
+    main {
+        java.srcDir rootProject.file('common/src/main/java')
+        resources.srcDir rootProject.file('common/src/main/resources')
+    }
+}
+
+dependencies {
+    minecraft "net.minecraftforge:forge:${mc1201_minecraft_version}-${mc1201_forge_version}"
+
+    compileOnly "org.spongepowered:mixin:0.8.5"
+    annotationProcessor "org.spongepowered:mixin:0.8.5:processor"
+
+    implementation 'org.mozilla:rhino:1.9.3'
+    jarJar(group: 'org.mozilla', name: 'rhino', version: '[1.9,2.0)') {
+        jarJar.pin(it, '1.9.3')
+    }
+}
+
+mixin {
+    add sourceSets.main, 'skyrule.forge.refmap.json'
+    config 'skyrule.forge.mixins.json'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            minecraft_version      : mc1201_minecraft_version,
+            minecraft_version_range: mc1201_minecraft_version_range,
+            forge_loader_range     : mc1201_forge_loader_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            version                : project.version,
+    ]
+
+    inputs.properties replaceProperties
+
+    filesMatching(['META-INF/mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'    : mod_id,
+                'Specification-Vendor'   : mod_authors,
+                'Specification-Version'  : '1',
+                'Implementation-Title'   : project.name,
+                'Implementation-Version' : project.jar.archiveVersion,
+                'Implementation-Vendor'  : mod_authors,
+                'Implementation-URL'     : 'https://github.com/Delesk1JX/Skyrule',
+                'MixinConfigs'           : 'skyrule.forge.mixins.json',
+        ])
+    }
+
+    from(rootProject.file('LICENSE')) {
+        rename { 'LICENSE_skyrule' }
+    }
+}

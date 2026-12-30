@@ -17,8 +17,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
-import net.minecraft.world.level.saveddata.SavedData;
-import net.minecraft.world.level.storage.DimensionDataStorage;
+import dev.delesk.skyrule.platform.WeatherStore;
 import org.jetbrains.annotations.Nullable;
 
 /**
@@ -26,7 +25,7 @@ import org.jetbrains.annotations.Nullable;
  * All methods run on the server thread.
  */
 public final class WeatherEngine {
-    public static final ResourceLocation OVERWORLD = ResourceLocation.withDefaultNamespace("overworld");
+    public static final ResourceLocation OVERWORLD = ResourceLocation.tryParse("minecraft:overworld");
     private static final float LEVEL_STEP = 0.01F;
     private static final int BIOME_CHECK_INTERVAL = 10;
     private static final Comparator<Claim> ORDER = Comparator
@@ -34,7 +33,7 @@ public final class WeatherEngine {
             .thenComparingLong(claim -> claim.sequence);
 
     private final MinecraftServer server;
-    private final WeatherSavedData data;
+    private final WeatherStore data;
     private final RuleRegistry registry = new RuleRegistry();
     private final Map<ResourceLocation, ForcedState> forced = new HashMap<>();
     private final Map<UUID, PersonalState> personal = new HashMap<>();
@@ -45,10 +44,7 @@ public final class WeatherEngine {
 
     public WeatherEngine(MinecraftServer server) {
         this.server = server;
-        DimensionDataStorage storage = server.overworld().getDataStorage();
-        this.data = storage.computeIfAbsent(
-                new SavedData.Factory<WeatherSavedData>(WeatherSavedData::create, WeatherSavedData::load, null),
-                WeatherSavedData.dataName());
+        this.data = Platform.get().loadStore(server);
     }
 
     public static ResourceKey<Level> dimensionKey(ResourceLocation id) {
@@ -85,7 +81,7 @@ public final class WeatherEngine {
         Claim claim = new Claim(source, scope, dimension, player, weather, effectivePriority, expiresAt,
                 this.data.takeSequence(), declarative);
         this.data.claims().add(claim);
-        this.data.setDirty();
+        this.data.markDirty();
     }
 
     public boolean cancelDimensionClaims(ResourceLocation dimension, boolean includeDeclarative) {
@@ -98,7 +94,7 @@ public final class WeatherEngine {
     }
 
     private boolean markDirty() {
-        this.data.setDirty();
+        this.data.markDirty();
         return true;
     }
 
@@ -120,7 +116,7 @@ public final class WeatherEngine {
             this.addClaim(spec.source(), Scope.DIMENSION, spec.dimension(), null, spec.weather(), -1L,
                     Claim.DEFAULT_PRIORITY, true);
         }
-        this.data.setDirty();
+        this.data.markDirty();
     }
 
     @Nullable
@@ -215,7 +211,7 @@ public final class WeatherEngine {
     public void tick() {
         long now = this.gameTime();
         if (this.data.claims().removeIf(claim -> claim.expired(now))) {
-            this.data.setDirty();
+            this.data.markDirty();
         }
 
         this.registry.tick(this, now);

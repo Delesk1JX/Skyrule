@@ -1,6 +1,7 @@
 package dev.delesk.skyrule.platform;
 
 import java.nio.file.Path;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.world.level.Level;
 
 /**
@@ -8,6 +9,8 @@ import net.minecraft.world.level.Level;
  */
 public interface SkyrulePlatform {
     Path configDirectory();
+
+    WeatherStore loadStore(MinecraftServer server);
 
     float rainLevel(Level level);
 

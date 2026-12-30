@@ -12,7 +12,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. Both 1.21.1 builds are in the repository and have been checked in a dev client and on a dev server: commands, personal weather, player events and scripts. Forge and the 1.20.1 / 26.1.2 ports are planned next.
+> **Status: early development.** There are no release files yet. Both 1.21.1 builds have been checked in a dev client and on a dev server. The 1.20.1 Fabric build runs a dev server, and the Forge 1.20.1 jar runs on a production Forge server; their in-game client checks and the 26.1.2 port are still to come.
 
 ## What it does
 
@@ -85,7 +85,7 @@ Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md)
 
 Durations look like `30s`, `5m`, `2h`, `1d` or `forever`. A weather rule without a duration stays until it is replaced or cleared.
 
-The server config has the personal weather toggle, command permission level, and script instruction and call-depth limits. NeoForge stores it at `config/skyrule-server.toml`; Fabric uses `config/skyrule-server.json` with the same options and defaults.
+The server config has the personal weather toggle, command permission level, and script instruction and call-depth limits. NeoForge stores it at `config/skyrule-server.toml`, Fabric at `config/skyrule-server.json` with the same options and defaults, and Forge 1.20.1 at `world/serverconfig/skyrule-server.toml` (Forge keeps server configs per world).
 
 ## Supported versions
 
@@ -93,27 +93,36 @@ The server config has the personal weather toggle, command permission level, and
 | --- | --- | --- |
 | 1.21.1 | NeoForge | Works and tested in a dev client and server |
 | 1.21.1 | Fabric | Works and tested in a dev client and server |
-| 1.20.1 | Forge, Fabric | Planned |
+| 1.20.1 | Forge | Builds; tested on a production Forge server, client check pending |
+| 1.20.1 | Fabric | Builds; tested on a dev server, client check pending |
 | 26.1.2 | NeoForge, Fabric | Planned |
 
 ## Building
 
-Requires JDK 21. The repository is one Gradle build with three modules:
+The repository is one Gradle build. The 1.21.1 modules need JDK 21 and the 1.20.1 modules need JDK 17 (Gradle finds both through toolchains).
 
 - `common/` — the engine, rules, scripts and commands, with no loader code;
-- `neoforge/` — the NeoForge entry point, event hooks, mixins and config;
-- `fabric/` — the Fabric entry point, event hooks, mixins and config.
+- `neoforge/`, `fabric/` — 1.21.1 entry points, events, mixins and config;
+- `fabric-1.20.1/`, `forge-1.20.1/` — 1.20.1 entry points, events, mixins and config.
 
 ```
 ./gradlew build
-./gradlew :common:test
+./gradlew "-Pmc=1.20.1" build
 ./gradlew :neoforge:runServer
 ./gradlew :neoforge:runClient
 ./gradlew :fabric:runServer
 ./gradlew :fabric:runClient
+./gradlew :fabric-1.20.1:runServer "-Pmc=1.20.1" "-Ploader=fabric"
 ```
 
-On Windows use `gradlew.bat`. The mod jars land in `neoforge/build/libs` and `fabric/build/libs` with names like `skyrule-0.1.0+1.21.1-neoforge.jar` and `skyrule-0.1.0+1.21.1-fabric.jar`.
+The default target is 1.21.1 with both loaders. `-Pmc=1.20.1` switches to 1.20.1 with Forge and Fabric, and `-Ploader=forge` or `-Ploader=fabric` limits the build to one loader. On Windows use `gradlew.bat` and keep the quotes around `-Pmc=...`, otherwise PowerShell splits the version at the dots.
+
+The mod jars land in the loader folders:
+
+- `neoforge/build/libs/skyrule-0.1.0+1.21.1-neoforge.jar`
+- `fabric/build/libs/skyrule-0.1.0+1.21.1-fabric.jar`
+- `fabric-1.20.1/build/libs/skyrule-0.1.0+1.20.1-fabric.jar`
+- `forge-1.20.1/build/libs/skyrule-0.1.0+1.20.1-forge-all.jar` — use this `-all` jar for Forge: it contains Rhino. The plain `-forge.jar` has no bundled libraries.
 
 ## License
 

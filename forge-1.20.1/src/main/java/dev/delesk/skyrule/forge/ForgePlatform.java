@@ -1,0 +1,70 @@
+package dev.delesk.skyrule.forge;
+
+import dev.delesk.skyrule.forge.mixin.LevelAccessorMixin;
+import dev.delesk.skyrule.platform.SkyrulePlatform;
+import dev.delesk.skyrule.platform.WeatherStore;
+import java.nio.file.Path;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.world.level.Level;
+import net.minecraftforge.fml.loading.FMLPaths;
+
+public final class ForgePlatform implements SkyrulePlatform {
+    @Override
+    public Path configDirectory() {
+        return FMLPaths.CONFIGDIR.get();
+    }
+
+    @Override
+    public WeatherStore loadStore(MinecraftServer server) {
+        return ForgeWeatherStore.get(server);
+    }
+
+    @Override
+    public float rainLevel(Level level) {
+        return ((LevelAccessorMixin) level).skyrule$rainLevel();
+    }
+
+    @Override
+    public float thunderLevel(Level level) {
+        return ((LevelAccessorMixin) level).skyrule$thunderLevel();
+    }
+
+    @Override
+    public void setRainLevel(Level level, float previous, float current) {
+        LevelAccessorMixin accessor = (LevelAccessorMixin) level;
+        accessor.skyrule$setPreviousRainLevel(previous);
+        accessor.skyrule$setRainLevel(current);
+    }
+
+    @Override
+    public void setThunderLevel(Level level, float previous, float current) {
+        LevelAccessorMixin accessor = (LevelAccessorMixin) level;
+        accessor.skyrule$setPreviousThunderLevel(previous);
+        accessor.skyrule$setThunderLevel(current);
+    }
+
+    @Override
+    public boolean personalWeather() {
+        return ForgeConfig.PERSONAL_WEATHER.get();
+    }
+
+    @Override
+    public int commandPermissionLevel() {
+        return ForgeConfig.COMMAND_PERMISSION_LEVEL.get();
+    }
+
+    @Override
+    public int scriptHandlerInstructionLimit() {
+        return ForgeConfig.SCRIPT_HANDLER_INSTRUCTIONS.get();
+    }
+
+    @Override
+    public int scriptLoadInstructionLimit() {
+        return ForgeConfig.SCRIPT_LOAD_INSTRUCTIONS.get();
+    }
+
+    @Override
+    public int scriptMaxCallDepth() {
+        return ForgeConfig.SCRIPT_STACK_DEPTH.get();
+    }
+}

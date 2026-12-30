@@ -1,0 +1,55 @@
+import org.gradle.api.attributes.java.TargetJvmVersion
+
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+version = "${mod_version}+${minecraft_version}"
+
+base {
+    archivesName = "${mod_id}-common"
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(21)
+    withSourcesJar()
+}
+
+neoForge {
+    neoFormVersion = neoform_version
+}
+
+repositories {
+    mavenCentral()
+}
+
+// The code is compiled to Java 17 bytecode, but the Minecraft artifacts themselves require a Java 21 runtime.
+configurations.configureEach {
+    attributes {
+        attribute(TargetJvmVersion.TARGET_JVM_VERSION_ATTRIBUTE, 21)
+    }
+}
+
+dependencies {
+    compileOnly 'org.mozilla:rhino:1.9.3'
+
+    testImplementation 'org.junit.jupiter:junit-jupiter:5.11.4'
+    testRuntimeOnly 'org.junit.platform:junit-platform-launcher'
+}
+
+// The common tests touch a few vanilla classes, so they need the same Minecraft classpath as the main code.
+tasks.named('compileTestJava', JavaCompile).configure {
+    classpath += sourceSets.main.compileClasspath
+    options.release = 17
+}
+
+tasks.named('test', Test).configure {
+    useJUnitPlatform()
+    classpath += sourceSets.main.compileClasspath
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 17
+}

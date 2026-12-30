@@ -1,7 +1,9 @@
-# Gradle
+# Gradle and Loom
 .gradle/
+.loom-cache/
 build/
 !gradle/wrapper/gradle-wrapper.jar
+remappedSrc/
 
 # Runs and local test worlds
 run/

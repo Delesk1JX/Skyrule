@@ -12,7 +12,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. The NeoForge 1.21.1 build runs, and its commands, personal weather, events and scripts were checked in a dev client and on a dev server. Fabric, Forge and the 1.20.1 / 26.1.2 ports are planned next.
+> **Status: early development.** There are no release files yet. Both 1.21.1 builds are in the repository. NeoForge 1.21.1 has been checked in a dev client and on a dev server; Fabric 1.21.1 builds and runs a dev server. Forge and the 1.20.1 / 26.1.2 ports are planned next.
 
 ## What it does
 
@@ -85,28 +85,35 @@ Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md)
 
 Durations look like `30s`, `5m`, `2h`, `1d` or `forever`. A weather rule without a duration stays until it is replaced or cleared.
 
-The server config is `config/skyrule-server.toml`: personal weather toggle, command permission level, and script instruction and call-depth limits.
+The server config has the personal weather toggle, command permission level, and script instruction and call-depth limits. NeoForge stores it at `config/skyrule-server.toml`; Fabric uses `config/skyrule-server.json` with the same options and defaults.
 
 ## Supported versions
 
 | Minecraft | Loaders | Status |
 | --- | --- | --- |
 | 1.21.1 | NeoForge | Works and tested in a dev client and server |
-| 1.21.1 | Fabric | Planned |
+| 1.21.1 | Fabric | Builds and runs a dev server |
 | 1.20.1 | Forge, Fabric | Planned |
 | 26.1.2 | NeoForge, Fabric | Planned |
 
 ## Building
 
-Requires JDK 21.
+Requires JDK 21. The repository is one Gradle build with three modules:
+
+- `common/` — the engine, rules, scripts and commands, with no loader code;
+- `neoforge/` — the NeoForge entry point, event hooks, mixins and config;
+- `fabric/` — the Fabric entry point, event hooks, mixins and config.
 
 ```
 ./gradlew build
-./gradlew test
-./gradlew runServer
+./gradlew :common:test
+./gradlew :neoforge:runServer
+./gradlew :neoforge:runClient
+./gradlew :fabric:runServer
+./gradlew :fabric:runClient
 ```
 
-On Windows use `gradlew.bat`. The jar lands in `build/libs`.
+On Windows use `gradlew.bat`. The mod jars land in `neoforge/build/libs` and `fabric/build/libs` with names like `skyrule-0.1.0+1.21.1-neoforge.jar` and `skyrule-0.1.0+1.21.1-fabric.jar`.
 
 ## License
 

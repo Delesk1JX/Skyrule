@@ -1,9 +1,18 @@
 pluginManagement {
     repositories {
         maven { url = 'https://maven.neoforged.net/releases' }
+        maven { url = 'https://maven.fabricmc.net/' }
         gradlePluginPortal()
         mavenCentral()
+    }
+    plugins {
+        id 'net.neoforged.moddev' version '2.0.148'
+        id 'fabric-loom' version '1.7.4'
     }
 }
 
 rootProject.name = 'Skyrule'
+
+include 'common'
+include 'neoforge'
+include 'fabric'

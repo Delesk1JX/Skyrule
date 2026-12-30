@@ -115,11 +115,11 @@ WeatherEvents.command("storm", event => {
 
 Skyrule runs scripts in Rhino's interpreted mode with no access to Java classes, `Packages`, `java`, file loading or process control. `console.log`, `console.info`, `console.warn` and `console.error` write to the server log with the file name.
 
-The server config sets:
+The server config sets the script limits. On NeoForge the file is `config/skyrule-server.toml` (`scripts.handlerInstructionLimit`, `scripts.loadInstructionLimit`, `scripts.maxCallDepth`). On Fabric it is `config/skyrule-server.json` with the same fields as `scriptHandlerInstructionLimit`, `scriptLoadInstructionLimit` and `scriptMaxCallDepth`.
 
-- `scripts.handlerInstructionLimit`: instructions one handler call may run (default 5,000,000);
-- `scripts.loadInstructionLimit`: instructions one file may run while loading (default 20,000,000);
-- `scripts.maxCallDepth`: maximum nested calls (default 256).
+- handler instruction limit: instructions one handler call may run (default 5,000,000);
+- load instruction limit: instructions one file may run while loading (default 20,000,000);
+- maximum call depth: maximum nested calls (default 256).
 
 A file that throws or runs out of instructions while loading is skipped as a whole and reported in `/skyrule rules`. A handler that throws is logged; after five errors the handler is disabled until the next reload. A handler that hits the instruction limit stops without taking the server down.
 

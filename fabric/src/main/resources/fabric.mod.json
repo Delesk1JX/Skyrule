@@ -1,0 +1,27 @@
+{
+  "schemaVersion": 1,
+  "id": "${mod_id}",
+  "version": "${version}",
+  "name": "Skyrule",
+  "description": "Weather rules for modpacks and servers. Set default weather, timed weather and weather triggered by game events, from datapack rules or JavaScript.",
+  "authors": [
+    "Delesk1JX"
+  ],
+  "license": "MIT",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "dev.delesk.skyrule.fabric.SkyruleFabric"
+    ]
+  },
+  "mixins": [
+    "skyrule.fabric.mixins.json"
+  ],
+  "accessWidener": "skyrule.accesswidener",
+  "depends": {
+    "fabricloader": ">=0.16.9",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

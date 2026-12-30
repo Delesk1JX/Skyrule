@@ -1,0 +1,132 @@
+plugins {
+    id 'java-library'
+    id 'net.neoforged.moddev'
+}
+
+version = "${mod_version}+${minecraft_version}-neoforge"
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+neoForge {
+    version = neoforge_version
+
+    runs {
+        configureEach {
+            gameDirectory = rootProject.file('run/neoforge')
+            systemProperty 'forge.logging.markers', ''
+            systemProperty 'forge.logging.console.level', 'info'
+        }
+        client {
+            client()
+        }
+        server {
+            server()
+            programArgument '--nogui'
+        }
+    }
+
+    mods {
+        "${mod_id}" {
+            sourceSet sourceSets.main
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    compileOnly 'org.mozilla:rhino:1.9.3'
+    jarJar(implementation('org.mozilla:rhino')) {
+        version {
+            strictly '[1.9, 2.0)'
+            prefer '1.9.3'
+        }
+    }
+}
+
+def generatedCommon = layout.buildDirectory.dir('generated/sources/common/java')
+
+tasks.register('generateCommonSources', Sync) {
+    from(rootProject.file('../common/src/main/java')) {
+        exclude 'dev/delesk/skyrule/core/Claim.java'
+        exclude 'dev/delesk/skyrule/core/ClaimStorage.java'
+        exclude 'dev/delesk/skyrule/core/ResourceIds.java'
+        filter { String line ->
+            line.replace('ResourceLocation', 'Identifier')
+                    .replace('.location()', '.identifier()')
+                    .replace('.serverLevel()', '.level()')
+                    .replace('.getTags()', '.entityTags()')
+                    .replace('.getDayTime()', '.getOverworldClockTime()')
+                    .replace('ResourceKey::location', 'ResourceKey::identifier')
+        }
+    }
+    from(rootProject.file('overrides/common/java'))
+    into(generatedCommon)
+}
+
+sourceSets {
+    main {
+        java.srcDir(generatedCommon)
+        resources.srcDir(rootProject.file('../common/src/main/resources'))
+    }
+}
+
+tasks.named('compileJava') {
+    dependsOn 'generateCommonSources'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            minecraft_version      : minecraft_version,
+            minecraft_version_range: minecraft_version_range,
+            neoforge_loader_range  : neoforge_loader_range,
+            mod_id                 : mod_id,
+            mod_name               : mod_name,
+            mod_license            : mod_license,
+            mod_version            : mod_version,
+            mod_authors            : mod_authors,
+            mod_description        : mod_description,
+            version                : project.version,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['META-INF/neoforge.mods.toml', 'pack.mcmeta']) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('sourcesJar') {
+    dependsOn 'generateCommonSources'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+jar {
+    manifest {
+        attributes([
+                'Specification-Title'    : mod_id,
+                'Specification-Vendor'   : mod_authors,
+                'Specification-Version'  : '1',
+                'Implementation-Title'   : project.name,
+                'Implementation-Version' : project.jar.archiveVersion,
+                'Implementation-Vendor'  : mod_authors,
+                'Implementation-URL'     : 'https://github.com/Delesk1JX/Skyrule',
+        ])
+    }
+    from(rootProject.file('../LICENSE')) {
+        rename { 'LICENSE_skyrule' }
+    }
+}
+
+

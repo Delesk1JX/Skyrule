@@ -1,0 +1,103 @@
+plugins {
+    id 'java-library'
+    id 'net.fabricmc.fabric-loom'
+}
+
+version = "${mod_version}+${minecraft_version}-fabric"
+
+base {
+    archivesName = mod_id
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+def clientRunDir = '../run/fabric/client'
+def serverRunDir = '../run/fabric/server'
+
+loom {
+    accessWidenerPath = file('src/main/resources/skyrule.accesswidener')
+
+    runs {
+        client {
+            client()
+            runDir = clientRunDir
+        }
+        server {
+            server()
+            runDir = serverRunDir
+        }
+    }
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${fabric_loader_version}"
+    implementation "net.fabricmc.fabric-api:fabric-api:${fabric_api_version}"
+    implementation include('org.mozilla:rhino:1.9.3')
+}
+
+def generatedCommon = layout.buildDirectory.dir('generated/sources/common/java')
+
+tasks.register('generateCommonSources', Sync) {
+    from(rootProject.file('../common/src/main/java')) {
+        exclude 'dev/delesk/skyrule/core/Claim.java'
+        exclude 'dev/delesk/skyrule/core/ClaimStorage.java'
+        exclude 'dev/delesk/skyrule/core/ResourceIds.java'
+        filter { String line ->
+            line.replace('ResourceLocation', 'Identifier')
+                    .replace('.location()', '.identifier()')
+                    .replace('.serverLevel()', '.level()')
+                    .replace('.getTags()', '.entityTags()')
+                    .replace('.getDayTime()', '.getOverworldClockTime()')
+                    .replace('ResourceKey::location', 'ResourceKey::identifier')
+        }
+    }
+    from(rootProject.file('overrides/common/java'))
+    into(generatedCommon)
+}
+
+sourceSets {
+    main {
+        java.srcDir(generatedCommon)
+        resources.srcDir(rootProject.file('../common/src/main/resources'))
+    }
+}
+
+tasks.named('compileJava') {
+    dependsOn 'generateCommonSources'
+}
+
+tasks.named('processResources', ProcessResources).configure {
+    def replaceProperties = [
+            version: project.version,
+            mod_id : mod_id,
+    ]
+    inputs.properties replaceProperties
+    filesMatching(['fabric.mod.json']) {
+        expand replaceProperties
+    }
+}
+
+tasks.named('sourcesJar') {
+    dependsOn 'generateCommonSources'
+}
+
+tasks.withType(JavaCompile).configureEach {
+    options.encoding = 'UTF-8'
+    options.release = 25
+}
+
+jar {
+    from(rootProject.file('../LICENSE')) {
+        rename { 'LICENSE_skyrule' }
+    }
+}
+
+

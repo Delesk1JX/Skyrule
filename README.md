@@ -14,7 +14,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. All four builds for 1.21.1 and 1.20.1 (NeoForge, Fabric and Forge) have been checked in a dev client and on a server. The 26.1.2 port is next.
+> **Status: early development.** There are no release files yet. All four builds for 1.21.1 and 1.20.1 (NeoForge, Fabric and Forge) have been checked in a dev client and on a server. The 26.1.2 builds for NeoForge and Fabric run on a dev server; their in-game client checks are still to come. On 26.1.2 weather is server-wide, see below.
 
 ## What it does
 
@@ -97,7 +97,7 @@ The server config has the personal weather toggle, command permission level, and
 | 1.21.1 | Fabric | Works and tested in a dev client and server |
 | 1.20.1 | Forge | Works and tested in a dev client and server |
 | 1.20.1 | Fabric | Works and tested in a dev client and server |
-| 26.1.2 | NeoForge, Fabric | Planned |
+| 26.1.2 | NeoForge, Fabric | Builds; verified on a dev server, client check pending |
 
 ## Building
 
@@ -119,6 +119,17 @@ The repository is one Gradle build. The 1.21.1 modules need JDK 21 and the 1.20.
 ```
 
 The default target is 1.21.1 with both loaders. `-Pmc=1.20.1` switches to 1.20.1 with Forge and Fabric, and `-Ploader=forge` or `-Ploader=fabric` limits the build to one loader. On Windows use `gradlew.bat` and keep the quotes around `-Pmc=...`, otherwise PowerShell splits the version at the dots.
+
+Minecraft 26.1.2 lives in its own Gradle build and needs JDK 25:
+
+```
+cd 26.1.2
+./gradlew build
+./gradlew :neoforge:runServer
+./gradlew :fabric:runServer
+```
+
+In 26.1.2 vanilla made weather a single server-wide state, so every weather rule changes it for the whole server; the `dimension` condition still checks where a player is. Both 26.1.2 loaders use `config/skyrule-server.json`.
 
 The mod jars land in the loader folders:
 

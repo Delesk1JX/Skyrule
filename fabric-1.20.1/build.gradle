@@ -76,3 +76,11 @@ jar {
         rename { 'LICENSE_skyrule' }
     }
 }
+
+tasks.register('distJar', Copy) {
+    group = 'distribution'
+    dependsOn 'remapJar'
+    from(tasks.named('remapJar').map { it.archiveFile })
+    into rootProject.file('dist')
+    rename { "${mod_id}-${mod_version}+${mc1201_minecraft_version}-fabric.jar" }
+}

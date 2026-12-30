@@ -121,3 +121,11 @@ jar {
 tasks.named('sourcesJar', Jar).configure {
     from(sourceSets.shared.allSource)
 }
+
+tasks.register('distJar', Copy) {
+    group = 'distribution'
+    dependsOn 'jar'
+    from(jar.archiveFile)
+    into rootProject.file('dist')
+    rename { "${mod_id}-${mod_version}+${minecraft_version}-neoforge.jar" }
+}

@@ -131,12 +131,16 @@ cd 26.1.2
 
 In 26.1.2 vanilla made weather a single server-wide state, so every weather rule changes it for the whole server; the `dimension` condition still checks where a player is. Both 26.1.2 loaders use `config/skyrule-server.json`.
 
-The mod jars land in the loader folders:
+For release files, run `./gradlew dist` in the repository root and in `26.1.2/`. It collects one ready-to-use jar per selected target into `dist/`, all named the same way:
 
-- `neoforge/build/libs/skyrule-0.1.0+1.21.1-neoforge.jar`
-- `fabric/build/libs/skyrule-0.1.0+1.21.1-fabric.jar`
-- `fabric-1.20.1/build/libs/skyrule-0.1.0+1.20.1-fabric.jar`
-- `forge-1.20.1/build/libs/skyrule-0.1.0+1.20.1-forge-all.jar` — use this `-all` jar for Forge: it contains Rhino. The plain `-forge.jar` has no bundled libraries.
+- `skyrule-0.1.0+1.20.1-forge.jar`
+- `skyrule-0.1.0+1.20.1-fabric.jar`
+- `skyrule-0.1.0+1.21.1-neoforge.jar`
+- `skyrule-0.1.0+1.21.1-fabric.jar`
+- `skyrule-0.1.0+26.1.2-neoforge.jar`
+- `skyrule-0.1.0+26.1.2-fabric.jar`
+
+Every file in `dist/` already contains Rhino. The `-all` jar that Gradle leaves in `forge-1.20.1/build/libs` is the same Forge build, the `dist/` copy just gets the common name.
 
 ## License
 

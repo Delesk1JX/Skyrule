@@ -131,12 +131,16 @@ cd 26.1.2
 
 В 26.1.2 ваниль сделала погоду одним состоянием на весь сервер, поэтому любое правило погоды меняет её для всего сервера; условие `dimension` по-прежнему проверяет, где находится игрок. Оба лоадера 26.1.2 используют `config/skyrule-server.json`.
 
-Jar'ы мода лежат в папках лоадеров:
+Для релизных файлов запусти `./gradlew dist` в корне репозитория и в `26.1.2/`. Задача собирает по одному готовому jar на выбранную цель в папку `dist/`, все с одинаковыми именами:
 
-- `neoforge/build/libs/skyrule-0.1.0+1.21.1-neoforge.jar`
-- `fabric/build/libs/skyrule-0.1.0+1.21.1-fabric.jar`
-- `fabric-1.20.1/build/libs/skyrule-0.1.0+1.20.1-fabric.jar`
-- `forge-1.20.1/build/libs/skyrule-0.1.0+1.20.1-forge-all.jar` — для Forge нужен именно `-all` jar: в нём лежит Rhino. В обычном `-forge.jar` встроенных библиотек нет.
+- `skyrule-0.1.0+1.20.1-forge.jar`
+- `skyrule-0.1.0+1.20.1-fabric.jar`
+- `skyrule-0.1.0+1.21.1-neoforge.jar`
+- `skyrule-0.1.0+1.21.1-fabric.jar`
+- `skyrule-0.1.0+26.1.2-neoforge.jar`
+- `skyrule-0.1.0+26.1.2-fabric.jar`
+
+В каждом файле из `dist/` уже есть Rhino. `-all` jar, который Gradle оставляет в `forge-1.20.1/build/libs`, — та же Forge-сборка, просто копия в `dist/` получает общее имя.
 
 ## Лицензия
 

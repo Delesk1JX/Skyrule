@@ -9,3 +9,11 @@ allprojects {
 tasks.named('build') {
     dependsOn subprojects.collect { it.tasks.matching { task -> task.name == 'build' } }
 }
+
+gradle.projectsEvaluated {
+    tasks.register('dist') {
+        group = 'distribution'
+        description = 'Copies the built mod jars for the selected target into dist/ with release names.'
+        dependsOn subprojects.findAll { it.tasks.findByName('distJar') != null }.collect { it.tasks.named('distJar') }
+    }
+}

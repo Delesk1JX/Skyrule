@@ -1,0 +1,103 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    name: ${{ matrix.target }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - target: forge-1.20.1
+            mc: 1.20.1
+            loader: forge
+            workdir: .
+            java: 17
+            gradle-args: :forge-1.20.1:build :forge-1.20.1:distJar -Pmc=1.20.1 -Ploader=forge
+          - target: fabric-1.20.1
+            mc: 1.20.1
+            loader: fabric
+            workdir: .
+            java: 17
+            gradle-args: :fabric-1.20.1:build :fabric-1.20.1:distJar -Pmc=1.20.1 -Ploader=fabric
+          - target: neoforge-1.21.1
+            mc: 1.21.1
+            loader: neoforge
+            workdir: .
+            java: 21
+            gradle-args: :common:test :neoforge:build :neoforge:distJar -Ploader=neoforge
+          - target: fabric-1.21.1
+            mc: 1.21.1
+            loader: fabric
+            workdir: .
+            java: 21
+            gradle-args: :common:test :fabric:build :fabric:distJar -Ploader=fabric
+          - target: neoforge-26.1.2
+            mc: 26.1.2
+            loader: neoforge
+            workdir: 26.1.2
+            java: 25
+            gradle-args: :neoforge:build :neoforge:distJar -Ploader=neoforge
+          - target: fabric-26.1.2
+            mc: 26.1.2
+            loader: fabric
+            workdir: 26.1.2
+            java: 25
+            gradle-args: :fabric:build :fabric:distJar -Ploader=fabric
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK ${{ matrix.java }}
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: ${{ matrix.java }}
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Build ${{ matrix.target }}
+        working-directory: ${{ matrix.workdir }}
+        run: |
+          chmod +x gradlew
+          ./gradlew ${{ matrix.gradle-args }} --no-daemon --console=plain
+
+      - name: Upload jar
+        uses: actions/upload-artifact@v4
+        with:
+          name: skyrule-${{ matrix.mc }}-${{ matrix.loader }}
+          path: dist/*+${{ matrix.mc }}-${{ matrix.loader }}.jar
+          if-no-files-found: error
+
+  release:
+    name: Publish GitHub Release
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check tag matches mod_version
+        run: |
+          version="$(grep '^mod_version=' gradle.properties | cut -d= -f2 | tr -d '\r')"
+          test "v$version" = "${GITHUB_REF_NAME}" || { echo "Tag ${GITHUB_REF_NAME} does not match v$version"; exit 1; }
+
+      - name: Download built jars
+        uses: actions/download-artifact@v4
+        with:
+          path: release
+          pattern: skyrule-*
+          merge-multiple: true
+
+      - name: Create release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: release/*.jar
+          generate_release_notes: true

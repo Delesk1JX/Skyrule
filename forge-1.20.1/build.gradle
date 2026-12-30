@@ -122,6 +122,20 @@ tasks.withType(JavaCompile).configureEach {
     options.release = 17
 }
 
+// Rhino lives in the JarJar jar in release builds. Dev runs copy its classes next to the mod
+// classes for the dev class loader, so keep those copies out of every jar.
+tasks.withType(Jar).configureEach {
+    exclude 'org/mozilla/**'
+}
+
+tasks.register('distJar', Copy) {
+    group = 'distribution'
+    dependsOn 'reobfJarJar'
+    from(layout.buildDirectory.file("libs/${mod_id}-${mod_version}+${mc1201_minecraft_version}-forge-all.jar"))
+    into rootProject.file('dist')
+    rename { "${mod_id}-${mod_version}+${mc1201_minecraft_version}-forge.jar" }
+}
+
 jar {
     manifest {
         attributes([

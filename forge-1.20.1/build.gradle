@@ -78,6 +78,24 @@ mixin {
     config 'skyrule.forge.mixins.json'
 }
 
+// Forge 1.20.1 loads dev mods through a module class loader that does not see ordinary runtime
+// libraries. The release jar gets Rhino through JarJar; for dev runs its classes are placed next
+// to the mod classes, which that class loader does read.
+def devRhino = configurations.detachedConfiguration(dependencies.create('org.mozilla:rhino:1.9.3'))
+
+tasks.register('extractDevRhino', Copy) {
+    from({ zipTree(devRhino.singleFile) }) {
+        include 'org/mozilla/**'
+    }
+    into layout.buildDirectory.dir('classes/java/main')
+    duplicatesStrategy = DuplicatesStrategy.EXCLUDE
+    mustRunAfter 'compileJava'
+}
+
+tasks.matching { it.name == 'runServer' || it.name == 'runClient' }.configureEach {
+    dependsOn 'extractDevRhino'
+}
+
 tasks.named('processResources', ProcessResources).configure {
     def replaceProperties = [
             minecraft_version      : mc1201_minecraft_version,

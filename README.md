@@ -14,7 +14,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. Both 1.21.1 builds and the Fabric 1.20.1 build have been checked in a dev client and on a dev server. The Forge 1.20.1 jar runs on a production Forge server; its in-game client check and the 26.1.2 port are still to come.
+> **Status: early development.** There are no release files yet. All four builds for 1.21.1 and 1.20.1 (NeoForge, Fabric and Forge) have been checked in a dev client and on a server. The 26.1.2 port is next.
 
 ## What it does
 
@@ -95,7 +95,7 @@ The server config has the personal weather toggle, command permission level, and
 | --- | --- | --- |
 | 1.21.1 | NeoForge | Works and tested in a dev client and server |
 | 1.21.1 | Fabric | Works and tested in a dev client and server |
-| 1.20.1 | Forge | Builds; tested on a production Forge server, client check pending |
+| 1.20.1 | Forge | Works and tested in a dev client and server |
 | 1.20.1 | Fabric | Works and tested in a dev client and server |
 | 26.1.2 | NeoForge, Fabric | Planned |
 
@@ -115,6 +115,7 @@ The repository is one Gradle build. The 1.21.1 modules need JDK 21 and the 1.20.
 ./gradlew :fabric:runServer
 ./gradlew :fabric:runClient
 ./gradlew :fabric-1.20.1:runServer "-Pmc=1.20.1" "-Ploader=fabric"
+./gradlew :forge-1.20.1:runServer "-Pmc=1.20.1" "-Ploader=forge"
 ```
 
 The default target is 1.21.1 with both loaders. `-Pmc=1.20.1` switches to 1.20.1 with Forge and Fabric, and `-Ploader=forge` or `-Ploader=fabric` limits the build to one loader. On Windows use `gradlew.bat` and keep the quotes around `-Pmc=...`, otherwise PowerShell splits the version at the dots.

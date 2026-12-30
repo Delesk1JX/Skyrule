@@ -1,7 +1,7 @@
 {
   "required": true,
   "minVersion": "0.8",
-  "package": "dev.delesk.skyrule.fabric.mixin",
+  "package": "dev.delesk1jx.skyrule.fabric.mixin",
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "PlayerAdvancementsMixin",

@@ -12,7 +12,7 @@
   "environment": "*",
   "entrypoints": {
     "main": [
-      "dev.delesk.skyrule.fabric.SkyruleFabric"
+      "dev.delesk1jx.skyrule.fabric.SkyruleFabric"
     ]
   },
   "mixins": [

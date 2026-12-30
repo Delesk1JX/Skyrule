@@ -57,9 +57,9 @@ def generatedCommon = layout.buildDirectory.dir('generated/sources/common/java')
 
 tasks.register('generateCommonSources', Sync) {
     from(rootProject.file('../common/src/main/java')) {
-        exclude 'dev/delesk/skyrule/core/Claim.java'
-        exclude 'dev/delesk/skyrule/core/ClaimStorage.java'
-        exclude 'dev/delesk/skyrule/core/ResourceIds.java'
+        exclude 'dev/delesk1jx/skyrule/core/Claim.java'
+        exclude 'dev/delesk1jx/skyrule/core/ClaimStorage.java'
+        exclude 'dev/delesk1jx/skyrule/core/ResourceIds.java'
         filter { String line ->
             line.replace('ResourceLocation', 'Identifier')
                     .replace('.location()', '.identifier()')

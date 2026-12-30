@@ -12,7 +12,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. The NeoForge 1.21.1 build compiles and runs; personal weather and the remaining loaders still need in-game testing. Fabric and Forge ports, including 1.20.1 and 26.1.2, are planned after it.
+> **Status: early development.** There are no release files yet. The NeoForge 1.21.1 build runs, and its commands, personal weather, events and scripts were checked in a dev client and on a dev server. Fabric, Forge and the 1.20.1 / 26.1.2 ports are planned next.
 
 ## What it does
 
@@ -91,7 +91,7 @@ The server config is `config/skyrule-server.toml`: personal weather toggle, comm
 
 | Minecraft | Loaders | Status |
 | --- | --- | --- |
-| 1.21.1 | NeoForge | Works in development |
+| 1.21.1 | NeoForge | Works and tested in a dev client and server |
 | 1.21.1 | Fabric | Planned |
 | 1.20.1 | Forge, Fabric | Planned |
 | 26.1.2 | NeoForge, Fabric | Planned |

@@ -39,6 +39,7 @@ public final class WeatherEngine {
     private final Map<UUID, PersonalState> personal = new HashMap<>();
     private final Map<UUID, ResourceLocation> knownDimensions = new HashMap<>();
     private final Map<UUID, ResourceLocation> knownBiomes = new HashMap<>();
+    private final Map<UUID, ResourceLocation> knownBiomeDimensions = new HashMap<>();
     private final java.util.Set<UUID> resyncRequests = new java.util.HashSet<>();
 
     public WeatherEngine(MinecraftServer server) {
@@ -225,6 +226,7 @@ public final class WeatherEngine {
         this.personal.keySet().removeIf(uuid -> this.server.getPlayerList().getPlayer(uuid) == null);
         this.knownDimensions.keySet().removeIf(uuid -> this.server.getPlayerList().getPlayer(uuid) == null);
         this.knownBiomes.keySet().removeIf(uuid -> this.server.getPlayerList().getPlayer(uuid) == null);
+        this.knownBiomeDimensions.keySet().removeIf(uuid -> this.server.getPlayerList().getPlayer(uuid) == null);
         this.resyncRequests.removeIf(uuid -> this.server.getPlayerList().getPlayer(uuid) == null);
     }
 
@@ -324,8 +326,12 @@ public final class WeatherEngine {
         if (biome == null) {
             return;
         }
+        ResourceLocation dimension = player.level().dimension().location();
         ResourceLocation previous = this.knownBiomes.put(player.getUUID(), biome);
-        if (previous != null && !previous.equals(biome)) {
+        ResourceLocation previousDimension = this.knownBiomeDimensions.put(player.getUUID(), dimension);
+        // A new dimension also brings a new biome. That is what dimension_change is for; only report
+        // biome changes that happen inside the same dimension.
+        if (previous != null && previousDimension != null && previousDimension.equals(dimension) && !previous.equals(biome)) {
             this.dispatch(GameEvent.biomeChange(player, previous, biome));
         }
     }

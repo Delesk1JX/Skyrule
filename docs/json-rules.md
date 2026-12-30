@@ -49,6 +49,8 @@ Examples:
 
 `"advancement"`, `"death"` and the other plain names work as trigger strings. `command` and `tick` need their options, so they need the object form.
 
+`biome_change` fires only when the biome changes inside the same dimension. Changing dimension brings a new biome too, but that is reported as `dimension_change` alone.
+
 Durations are game time and look like `30s`, `5m`, `2h`, `1d` or `20t` (ticks). Plain numbers in `every` are seconds.
 
 ### Which dimension a rule sees

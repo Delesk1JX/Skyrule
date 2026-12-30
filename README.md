@@ -12,7 +12,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. Both 1.21.1 builds are in the repository. NeoForge 1.21.1 has been checked in a dev client and on a dev server; Fabric 1.21.1 builds and runs a dev server. Forge and the 1.20.1 / 26.1.2 ports are planned next.
+> **Status: early development.** There are no release files yet. Both 1.21.1 builds are in the repository and have been checked in a dev client and on a dev server: commands, personal weather, player events and scripts. Forge and the 1.20.1 / 26.1.2 ports are planned next.
 
 ## What it does
 
@@ -92,7 +92,7 @@ The server config has the personal weather toggle, command permission level, and
 | Minecraft | Loaders | Status |
 | --- | --- | --- |
 | 1.21.1 | NeoForge | Works and tested in a dev client and server |
-| 1.21.1 | Fabric | Builds and runs a dev server |
+| 1.21.1 | Fabric | Works and tested in a dev client and server |
 | 1.20.1 | Forge, Fabric | Planned |
 | 26.1.2 | NeoForge, Fabric | Planned |
 

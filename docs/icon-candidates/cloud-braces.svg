@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Skyrule - cloud in braces</title>
+  <defs>
+    <clipPath id="cloud">
+      <circle cx="206" cy="240" r="34"/>
+      <circle cx="256" cy="214" r="48"/>
+      <circle cx="306" cy="240" r="34"/>
+      <rect x="176" y="240" width="160" height="62" rx="31"/>
+    </clipPath>
+  </defs>
+
+  <rect x="8" y="8" width="496" height="496" rx="104" fill="#14213D"/>
+
+  <g fill="none" stroke="#7CC4E8" stroke-width="26" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M150 126 C120 126 114 150 114 180 L114 212 C114 236 102 250 78 256 C102 262 114 276 114 300 L114 332 C114 362 120 386 150 386"/>
+    <path d="M150 126 C120 126 114 150 114 180 L114 212 C114 236 102 250 78 256 C102 262 114 276 114 300 L114 332 C114 362 120 386 150 386" transform="translate(512 0) scale(-1 1)"/>
+  </g>
+
+  <path d="M280 284 L220 342 L254 342 L230 396 L302 330 L268 330 L296 284 Z" fill="#FFD447"/>
+
+  <g fill="#F3F7FB">
+    <circle cx="206" cy="240" r="34"/>
+    <circle cx="256" cy="214" r="48"/>
+    <circle cx="306" cy="240" r="34"/>
+    <rect x="176" y="240" width="160" height="62" rx="31"/>
+  </g>
+  <rect x="168" y="270" width="176" height="40" fill="#B8CCE0" clip-path="url(#cloud)"/>
+</svg>

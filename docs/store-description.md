@@ -1,5 +1,17 @@
 # Skyrule
 
+## Store summaries
+
+Modrinth summary (231 characters, limit is 256):
+
+> Server-side weather rules for Minecraft. Keep a dimension clear, start a thunderstorm on a death or advancement, or set timed weather with JSON datapack rules or JavaScript. Forge, Fabric and NeoForge for 1.20.1, 1.21.1 and 26.1.2.
+
+CurseForge summary (197 characters):
+
+> Server-side weather rules for Minecraft. Set default or timed weather and trigger changes on advancements, deaths, sleep and more with JSON datapack rules or JavaScript. Forge, Fabric and NeoForge.
+
+## Description
+
 Skyrule gives modpacks and servers control over the weather. Keep a dimension clear, bring in a thunderstorm for five minutes, or make rain start when someone dies, earns an advancement, or walks through a portal.
 
 ## What it does

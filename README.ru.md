@@ -72,7 +72,7 @@ PlayerEvents.death(event => {
 });
 ```
 
-Полные справочники на английском: [JSON-правила](docs/json-rules.md) и [скрипты](docs/scripts.md). Готовые правила лежат в [docs/examples/example-datapack](docs/examples/example-datapack), к ним есть [JSON Schema](docs/skyrule-rule.schema.json) для редакторов и [TypeScript-декларации](docs/skyrule-api.d.ts) для скриптов.
+Полные справочники на английском: [JSON-правила](docs/json-rules.md) и [скрипты](docs/scripts.md). Готовые правила лежат в [docs/examples/example-datapack](docs/examples/example-datapack), к ним есть [JSON Schema](docs/skyrule-rule.schema.json) для редакторов и [TypeScript-декларации](docs/skyrule-api.d.ts) для скриптов. Изменения каждой версии описаны в [CHANGELOG.md](CHANGELOG.md).
 
 ## Команды
 

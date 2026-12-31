@@ -72,7 +72,7 @@ PlayerEvents.death(event => {
 });
 ```
 
-Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md). Ready-to-use rules are in [docs/examples/example-datapack](docs/examples/example-datapack), with a [JSON Schema](docs/skyrule-rule.schema.json) for editors and [TypeScript declarations](docs/skyrule-api.d.ts) for scripts.
+Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md). Ready-to-use rules are in [docs/examples/example-datapack](docs/examples/example-datapack), with a [JSON Schema](docs/skyrule-rule.schema.json) for editors and [TypeScript declarations](docs/skyrule-api.d.ts) for scripts. Changes in each release are listed in [CHANGELOG.md](CHANGELOG.md).
 
 ## Commands
 

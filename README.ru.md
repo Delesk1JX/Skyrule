@@ -4,7 +4,7 @@
 
 # Skyrule
 
-<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 и 26.1.2"/> <img src="https://img.shields.io/badge/%D0%9B%D0%BE%D0%B0%D0%B4%D0%B5%D1%80%D1%8B-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric и NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/Release-v0.1.0-2F80ED?style=for-the-badge" alt="Релиз v0.1.0"/></a> <img src="https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-blue?style=for-the-badge" alt="MIT"/>
+<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 и 26.1.2"/> <img src="https://img.shields.io/badge/%D0%9B%D0%BE%D0%B0%D0%B4%D0%B5%D1%80%D1%8B-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric и NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/Release-v0.1.1-2F80ED?style=for-the-badge" alt="Релиз v0.1.1"/></a> <img src="https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-blue?style=for-the-badge" alt="MIT"/>
 
 <a href="https://modrinth.com/mod/skyrule"><img src="https://img.shields.io/badge/Modrinth-00AF5C?style=for-the-badge" alt="Modrinth"/></a> <a href="https://www.curseforge.com/minecraft/mc-mods/skyrule"><img src="https://img.shields.io/badge/CurseForge-F16436?style=for-the-badge" alt="CurseForge"/></a>
 
@@ -16,7 +16,7 @@
 
 </div>
 
-> **Релиз 0.1.0 вышел.** Скачай jar для своей версии Minecraft и лоадера с [Modrinth](https://modrinth.com/mod/skyrule), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) или из [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0). Все шесть сборок проверены в dev-клиенте и на сервере. Релизные jar'ы 0.1.0 дополнительно проверены на production-серверах с NeoForge 1.21.1 и Fabric 26.1.2. В 26.1.2 погода общая на сервер — подробности ниже.
+> **Релиз 0.1.1 вышел.** Скачай jar для своей версии Minecraft и лоадера с [Modrinth](https://modrinth.com/mod/skyrule), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) или из [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.1). В нём исправлены синхронизация личной погоды, `forever` в JSON и ещё несколько ошибок. Все шесть сборок проверены в dev-клиенте и на сервере. Релизные jar'ы 0.1.0 дополнительно проверены на production-серверах с NeoForge 1.21.1 и Fabric 26.1.2. В 26.1.2 погода общая на сервер — подробности ниже.
 
 ## Что делает мод
 
@@ -89,7 +89,7 @@ PlayerEvents.death(event => {
 
 Длительность пишется как `30s`, `5m`, `2h`, `1d` или `forever`. Правило погоды без длительности держится, пока его не заменят или не снимут.
 
-В серверном конфиге лежат включение личной погоды, уровень прав для команд и лимиты инструкций и глубины вызовов в скриптах. NeoForge хранит его в `config/skyrule-server.toml`, Fabric — в `config/skyrule-server.json` с теми же полями, а Forge 1.20.1 — в `world/serverconfig/skyrule-server.toml` (Forge держит серверные конфиги отдельно для каждого мира).
+В серверном конфиге лежат включение личной погоды, уровень прав для команд и лимиты инструкций и глубины вызовов в скриптах. NeoForge хранит его в `config/skyrule-server.toml`, Fabric — в `config/skyrule-server.json` с теми же полями, а Forge 1.20.1 — в `world/serverconfig/skyrule-server.toml` (Forge держит серверные конфиги отдельно для каждого мира). Если личная погода выключена, новая личная погода не создаётся, а сохранённые личные правила остаются, но не применяются.
 
 ## Поддерживаемые версии
 
@@ -136,12 +136,12 @@ cd 26.1.2
 
 Для релизных файлов запусти `./gradlew dist` в корне репозитория и в `26.1.2/`. Задача собирает по одному готовому jar на выбранную цель в папку `dist/`, все с одинаковыми именами:
 
-- `skyrule-0.1.0+1.20.1-forge.jar`
-- `skyrule-0.1.0+1.20.1-fabric.jar`
-- `skyrule-0.1.0+1.21.1-neoforge.jar`
-- `skyrule-0.1.0+1.21.1-fabric.jar`
-- `skyrule-0.1.0+26.1.2-neoforge.jar`
-- `skyrule-0.1.0+26.1.2-fabric.jar`
+- `skyrule-0.1.1+1.20.1-forge.jar`
+- `skyrule-0.1.1+1.20.1-fabric.jar`
+- `skyrule-0.1.1+1.21.1-neoforge.jar`
+- `skyrule-0.1.1+1.21.1-fabric.jar`
+- `skyrule-0.1.1+26.1.2-neoforge.jar`
+- `skyrule-0.1.1+26.1.2-fabric.jar`
 
 В каждом файле из `dist/` уже есть Rhino. `-all` jar, который Gradle оставляет в `forge-1.20.1/build/libs`, — та же Forge-сборка, просто копия в `dist/` получает общее имя.
 

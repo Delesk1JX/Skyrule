@@ -4,7 +4,7 @@
 
 # Skyrule
 
-<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 and 26.1.2"/> <img src="https://img.shields.io/badge/Loaders-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric and NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/Release-v0.1.0-2F80ED?style=for-the-badge" alt="Release v0.1.0"/></a> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>
+<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 and 26.1.2"/> <img src="https://img.shields.io/badge/Loaders-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric and NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/Release-v0.1.1-2F80ED?style=for-the-badge" alt="Release v0.1.1"/></a> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>
 
 <a href="https://modrinth.com/mod/skyrule"><img src="https://img.shields.io/badge/Modrinth-00AF5C?style=for-the-badge" alt="Modrinth"/></a> <a href="https://www.curseforge.com/minecraft/mc-mods/skyrule"><img src="https://img.shields.io/badge/CurseForge-F16436?style=for-the-badge" alt="CurseForge"/></a>
 
@@ -16,7 +16,7 @@
 
 </div>
 
-> **Release 0.1.0 is out.** Download the jar for your Minecraft version and loader from [Modrinth](https://modrinth.com/mod/skyrule), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) or [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0). All six builds have been checked in a dev client and on a server. The 0.1.0 release jars were also checked on production servers with NeoForge 1.21.1 and Fabric 26.1.2. On 26.1.2 weather is server-wide, see below.
+> **Release 0.1.1 is out.** Download the jar for your Minecraft version and loader from [Modrinth](https://modrinth.com/mod/skyrule), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) or [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.1). It fixes personal weather sync, JSON `forever` durations and a few other issues. All six builds have been checked in a dev client and on a server. The 0.1.0 release jars were also checked on production servers with NeoForge 1.21.1 and Fabric 26.1.2. On 26.1.2 weather is server-wide, see below.
 
 ## What it does
 
@@ -89,7 +89,7 @@ Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md)
 
 Durations look like `30s`, `5m`, `2h`, `1d` or `forever`. A weather rule without a duration stays until it is replaced or cleared.
 
-The server config has the personal weather toggle, command permission level, and script instruction and call-depth limits. NeoForge stores it at `config/skyrule-server.toml`, Fabric at `config/skyrule-server.json` with the same options and defaults, and Forge 1.20.1 at `world/serverconfig/skyrule-server.toml` (Forge keeps server configs per world).
+The server config has the personal weather toggle, command permission level, and script instruction and call-depth limits. NeoForge stores it at `config/skyrule-server.toml`, Fabric at `config/skyrule-server.json` with the same options and defaults, and Forge 1.20.1 at `world/serverconfig/skyrule-server.toml` (Forge keeps server configs per world). When personal weather is disabled, new personal weather is refused and saved personal rules are kept but not applied.
 
 ## Supported versions
 
@@ -136,12 +136,12 @@ In 26.1.2 vanilla made weather a single server-wide state, so every weather rule
 
 For release files, run `./gradlew dist` in the repository root and in `26.1.2/`. It collects one ready-to-use jar per selected target into `dist/`, all named the same way:
 
-- `skyrule-0.1.0+1.20.1-forge.jar`
-- `skyrule-0.1.0+1.20.1-fabric.jar`
-- `skyrule-0.1.0+1.21.1-neoforge.jar`
-- `skyrule-0.1.0+1.21.1-fabric.jar`
-- `skyrule-0.1.0+26.1.2-neoforge.jar`
-- `skyrule-0.1.0+26.1.2-fabric.jar`
+- `skyrule-0.1.1+1.20.1-forge.jar`
+- `skyrule-0.1.1+1.20.1-fabric.jar`
+- `skyrule-0.1.1+1.21.1-neoforge.jar`
+- `skyrule-0.1.1+1.21.1-fabric.jar`
+- `skyrule-0.1.1+26.1.2-neoforge.jar`
+- `skyrule-0.1.1+26.1.2-fabric.jar`
 
 Every file in `dist/` already contains Rhino. The `-all` jar that Gradle leaves in `forge-1.20.1/build/libs` is the same Forge build, the `dist/` copy just gets the common name.
 

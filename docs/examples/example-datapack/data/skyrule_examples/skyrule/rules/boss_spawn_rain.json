@@ -1,0 +1,13 @@
+{
+  "trigger": {
+    "type": "boss_spawn",
+    "id": "minecraft:wither"
+  },
+  "action": {
+    "type": "weather",
+    "weather": "rain",
+    "dimension": "minecraft:overworld",
+    "duration": "2m",
+    "priority": 6
+  }
+}

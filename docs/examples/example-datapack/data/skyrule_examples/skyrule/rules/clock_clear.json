@@ -1,0 +1,17 @@
+{
+  "trigger": {
+    "type": "item_use",
+    "id": "minecraft:clock"
+  },
+  "conditions": {
+    "cooldown": "1m",
+    "cooldown_scope": "player"
+  },
+  "action": {
+    "type": "weather",
+    "weather": "clear",
+    "dimension": "minecraft:overworld",
+    "duration": "5m",
+    "priority": 12
+  }
+}

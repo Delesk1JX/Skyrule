@@ -1,0 +1,10 @@
+{
+  "trigger": "full_moon",
+  "action": {
+    "type": "weather",
+    "weather": "thunder",
+    "dimension": "minecraft:overworld",
+    "duration": "3m",
+    "priority": 8
+  }
+}

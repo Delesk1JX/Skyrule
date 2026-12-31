@@ -1,0 +1,19 @@
+{
+  "trigger": {
+    "type": "advancement",
+    "id": "minecraft:story/enter_the_nether"
+  },
+  "actions": [
+    {
+      "type": "message",
+      "text": "The sky answers."
+    },
+    {
+      "type": "weather",
+      "weather": "thunder",
+      "dimension": "minecraft:overworld",
+      "duration": "5m",
+      "priority": 10
+    }
+  ]
+}

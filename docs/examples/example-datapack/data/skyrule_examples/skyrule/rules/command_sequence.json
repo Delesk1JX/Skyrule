@@ -1,0 +1,18 @@
+{
+  "trigger": {
+    "type": "command",
+    "id": "storm_front"
+  },
+  "action": {
+    "type": "sequence",
+    "priority": 20,
+    "loop": false,
+    "random": false,
+    "steps": [
+      {"weather": "rain", "duration": "30s"},
+      {"weather": "thunder", "duration": "2m"},
+      {"weather": "rain", "duration": "1m"},
+      {"weather": "clear", "duration": "1m"}
+    ]
+  }
+}

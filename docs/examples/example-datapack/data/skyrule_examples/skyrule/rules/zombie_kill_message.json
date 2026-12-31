@@ -1,0 +1,13 @@
+{
+  "trigger": {
+    "type": "mob_kill",
+    "id": "minecraft:zombie"
+  },
+  "conditions": {
+    "chance": 0.25
+  },
+  "action": {
+    "type": "message",
+    "text": "One less zombie."
+  }
+}

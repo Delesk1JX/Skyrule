@@ -1,0 +1,263 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://raw.githubusercontent.com/Delesk1JX/Skyrule/main/docs/skyrule-rule.schema.json",
+  "title": "Skyrule rule",
+  "description": "One JSON rule file in data/<namespace>/skyrule/rules/<name>.json.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["trigger"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "description": "Optional editor hint; Skyrule ignores this field."
+    },
+    "trigger": {
+      "$ref": "#/$defs/trigger"
+    },
+    "conditions": {
+      "$ref": "#/$defs/conditions"
+    },
+    "action": {
+      "$ref": "#/$defs/action"
+    },
+    "actions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "$ref": "#/$defs/action"
+      }
+    }
+  },
+  "not": {
+    "required": ["action", "actions"]
+  },
+  "anyOf": [
+    {"required": ["action"]},
+    {"required": ["actions"]}
+  ],
+  "$defs": {
+    "resourceId": {
+      "type": "string",
+      "pattern": "^[a-z0-9_.-]+:[a-z0-9_./-]+$"
+    },
+    "duration": {
+      "type": "string",
+      "pattern": "^(forever|infinite|[0-9]+(\\.[0-9]+)?\\s*[tTsSmMhHdD]?)$"
+    },
+    "transition": {
+      "type": "string",
+      "pattern": "^(instant|[0-9]+(\\.[0-9]+)?\\s*[tTsSmMhHdD]?)$"
+    },
+    "weather": {
+      "enum": ["clear", "rain", "thunder"]
+    },
+    "scope": {
+      "enum": ["dimension", "player"]
+    },
+    "trigger": {
+      "oneOf": [
+        {
+          "type": "string",
+          "enum": [
+            "load", "advancement", "death", "respawn", "join", "sleep", "dimension_change",
+            "biome_change", "boss_spawn", "boss_death", "player_kill", "mob_kill", "block_break",
+            "item_use", "sunrise", "sunset", "full_moon", "weather_start", "weather_end", "server_start"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["type"],
+          "properties": {
+            "type": {
+              "enum": [
+                "load", "advancement", "death", "respawn", "join", "sleep", "dimension_change",
+                "biome_change", "command", "tick", "boss_spawn", "boss_death", "player_kill", "mob_kill",
+                "block_break", "item_use", "sunrise", "sunset", "full_moon", "weather_start",
+                "weather_end", "server_start"
+              ]
+            },
+            "id": {
+              "type": "string",
+              "description": "Filter id. Required for command. Optional for advancement, boss_spawn, boss_death, player_kill, mob_kill, block_break, item_use, weather_start and weather_end."
+            },
+            "every": {
+              "$ref": "#/$defs/duration",
+              "description": "Required for tick; how often the rule fires."
+            }
+          },
+          "allOf": [
+            {
+              "if": {"properties": {"type": {"const": "tick"}}, "required": ["type"]},
+              "then": {"required": ["every"]}
+            },
+            {
+              "if": {"properties": {"type": {"const": "command"}}, "required": ["type"]},
+              "then": {"required": ["id"]}
+            }
+          ]
+        }
+      ]
+    },
+    "conditions": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "dimension": {
+          "oneOf": [
+            {"$ref": "#/$defs/resourceId"},
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/resourceId"}
+            }
+          ]
+        },
+        "biome": {
+          "type": "string",
+          "description": "Biome id, or #tag. Player events only."
+        },
+        "weather": {
+          "oneOf": [
+            {"$ref": "#/$defs/weather"},
+            {
+              "type": "array",
+              "minItems": 1,
+              "items": {"$ref": "#/$defs/weather"}
+            }
+          ]
+        },
+        "time": {
+          "oneOf": [
+            {"enum": ["day", "night"]},
+            {
+              "type": "object",
+              "additionalProperties": false,
+              "required": ["min", "max"],
+              "properties": {
+                "min": {"type": "integer", "minimum": 0, "maximum": 23999},
+                "max": {"type": "integer", "minimum": 0, "maximum": 23999}
+              }
+            }
+          ]
+        },
+        "permission": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 4,
+          "description": "Player events only."
+        },
+        "tag": {
+          "type": "string",
+          "description": "Scoreboard tag. Player events only."
+        },
+        "region": {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["center", "radius"],
+          "description": "Player position inside a sphere. Player events only.",
+          "properties": {
+            "center": {
+              "type": "array",
+              "minItems": 3,
+              "maxItems": 3,
+              "items": {"type": "number"}
+            },
+            "radius": {"type": "number", "exclusiveMinimum": 0}
+          }
+        },
+        "chance": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "cooldown": {
+          "$ref": "#/$defs/duration"
+        },
+        "cooldown_scope": {
+          "enum": ["global", "player", "dimension"],
+          "description": "Needs cooldown. Defaults to global."
+        }
+      }
+    },
+    "action": {
+      "oneOf": [
+        {"$ref": "#/$defs/weatherAction"},
+        {"$ref": "#/$defs/defaultAction"},
+        {"$ref": "#/$defs/cancelAction"},
+        {"$ref": "#/$defs/messageAction"},
+        {"$ref": "#/$defs/sequenceAction"}
+      ]
+    },
+    "weatherAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "weather"],
+      "properties": {
+        "type": {"const": "weather"},
+        "weather": {"$ref": "#/$defs/weather"},
+        "scope": {"$ref": "#/$defs/scope"},
+        "dimension": {"$ref": "#/$defs/resourceId"},
+        "duration": {"$ref": "#/$defs/duration"},
+        "priority": {"type": "integer", "minimum": -1000000, "maximum": 1000000},
+        "id": {"type": "string", "minLength": 1, "description": "Optional effect id for Weather.cancelById."},
+        "transition": {"$ref": "#/$defs/transition"}
+      }
+    },
+    "defaultAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "weather", "dimension"],
+      "properties": {
+        "type": {"const": "default"},
+        "weather": {"$ref": "#/$defs/weather"},
+        "dimension": {"$ref": "#/$defs/resourceId"}
+      }
+    },
+    "cancelAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "properties": {
+        "type": {"const": "cancel"},
+        "scope": {"$ref": "#/$defs/scope"},
+        "dimension": {"$ref": "#/$defs/resourceId"}
+      }
+    },
+    "messageAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "text"],
+      "properties": {
+        "type": {"const": "message"},
+        "text": {"type": "string", "minLength": 1}
+      }
+    },
+    "sequenceAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "steps"],
+      "properties": {
+        "type": {"const": "sequence"},
+        "scope": {"$ref": "#/$defs/scope"},
+        "dimension": {"$ref": "#/$defs/resourceId"},
+        "priority": {"type": "integer", "minimum": -1000000, "maximum": 1000000},
+        "loop": {"type": "boolean"},
+        "random": {"type": "boolean"},
+        "steps": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["weather"],
+            "properties": {
+              "weather": {"$ref": "#/$defs/weather"},
+              "duration": {"$ref": "#/$defs/duration"}
+            }
+          }
+        }
+      }
+    }
+  }
+}

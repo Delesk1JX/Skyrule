@@ -1,0 +1,10 @@
+{
+  "trigger": "death",
+  "action": {
+    "type": "weather",
+    "weather": "rain",
+    "scope": "player",
+    "duration": "2m",
+    "priority": 10
+  }
+}

@@ -1,0 +1,10 @@
+{
+  "trigger": "boss_death",
+  "action": {
+    "type": "weather",
+    "weather": "clear",
+    "dimension": "minecraft:overworld",
+    "duration": "10m",
+    "priority": 30
+  }
+}

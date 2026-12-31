@@ -1,0 +1,10 @@
+{
+  "trigger": {
+    "type": "weather_start",
+    "id": "rain"
+  },
+  "action": {
+    "type": "message",
+    "text": "Rain begins."
+  }
+}

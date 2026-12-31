@@ -11,10 +11,13 @@ Skyrule gives modpacks and servers control over the weather. Keep a dimension cl
 ## What it does
 
 - **Default weather.** Set the sky a dimension starts with. Without a default, the vanilla weather cycle runs as before.
-- **Timed weather.** Change the weather for a set time. When the timer ends, the previous weather or the vanilla cycle takes over.
-- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, intervals, or a command. Narrow them with dimension, biome, time, weather, permissions, scoreboard tags, chance, and cooldown.
+- **Timed weather.** Change the weather for a set time. When the timer ends, the previous weather or the vanilla cycle takes over. A rule can set its own fade time for rain and thunder.
+- **Weather sequences.** Run a chain of weather steps such as rain, then thunder, then clear. Sequences can loop or shuffle, survive restarts, and are shown in the forecast.
+- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, boss spawns and deaths, player and mob kills, block breaking, item use, sunrise, sunset, full moon, weather changes, server start, intervals, or a command. Narrow them with dimension, biome, time, weather, permissions, scoreboard tags, a spherical region, chance, and cooldown (global, per player, or per dimension).
 - **Priorities.** Several rules can ask for different weather at once. The highest priority wins; when it expires, the next one takes over.
 - **Personal weather.** A player rule changes only what that player sees and hears. The server weather stays the same.
+- **Forecast and diagnostics.** `/skyrule forecast` shows planned weather changes, `/skyrule explain` shows why a player or dimension has its current weather, and `/skyrule validate` checks rules and scripts without applying them.
+- **Commands in English or Russian.** Server-side command messages switch between `en_us` and `ru_ru` in the config; strict reload keeps the old rules when a reload has errors.
 - **No blocks, items, or GUI.** Rules live in datapacks and config files; operators get commands. The mod works on a server without installing it on clients.
 
 ## Rules
@@ -53,8 +56,11 @@ The [scripts guide](https://github.com/Delesk1JX/Skyrule/blob/main/docs/scripts.
 | `/skyrule status [dimension]` | Current weather and active rules with priority and time left |
 | `/skyrule weather <clear\|rain\|thunder> <duration> [dimension] [priority]` | Set weather |
 | `/skyrule player <player> <clear\|rain\|thunder> <duration> [priority]` | Set personal, visual-only weather |
-| `/skyrule clear [dimension]` | Cancel active rules; defaults stay |
-| `/skyrule clearplayer <player>` | Cancel personal weather |
-| `/skyrule trigger <id> [player]` | Fire a `command` trigger |
+| `/skyrule clear [dimension]` | Cancel active rules and sequences; defaults stay |
+| `/skyrule clearplayer <player>` | Cancel personal weather and sequences |
+| `/skyrule trigger <id> [player]` | Fire a `command` trigger and report what fired |
 | `/skyrule rules` | List loaded rules and load warnings |
 | `/skyrule reload` | Reload datapacks and scripts |
+| `/skyrule forecast [dimension]` | Show planned weather changes |
+| `/skyrule explain [player]` | Explain the current weather and active rules |
+| `/skyrule validate` | Check rules and scripts without applying them |

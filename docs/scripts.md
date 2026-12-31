@@ -2,9 +2,9 @@
 
 Scripts are `.js` files in `config/skyrule/scripts/`. The folder and a commented `example.js` are created on first start.
 
-Run `/reload` or `/skyrule reload` after editing. Scripts load in file name order. Top-level code runs when the file loads. Each file has its own global scope, so helper functions in one file do not clash with another.
+Run `/reload` or `/skyrule reload` after editing. Scripts load in file name order. Top-level code runs when the file loads. Each file has its own global scope, so helper functions in one file do not clash with another. `/skyrule validate` checks every script without registering handlers or changing the weather.
 
-Scripts run on the server only, on the server thread.
+Scripts run on the server only, on the server thread. Editor declarations for the global API are in [skyrule-api.d.ts](skyrule-api.d.ts).
 
 ## Weather API
 
@@ -24,6 +24,8 @@ Adds a dimension claim. `options` is optional:
 
 - `duration`: seconds as a number, or a string like `"30s"`, `"5m"`, `"2h"`. Omit it or use `"forever"` to keep the claim until it is replaced or cleared.
 - `priority`: whole number from −1,000,000 to 1,000,000. Default `0`.
+- `id`: optional stable name, up to 128 characters. `Weather.cancelById(id)` removes the claim, and setting the same `id` again for the same target replaces it.
+- `transition`: optional fade time for the rain and thunder levels, as seconds or a string like `"30s"`, or `"instant"`. Omitted uses the default speed (about 5 seconds).
 
 The claim belongs to the handler that called it. When that handler calls `set` again for the same dimension, its previous claim is replaced.
 
@@ -43,11 +45,28 @@ Registers a default weather for the dimension. Call it at the top level. Default
 
 ### `Weather.cancelAll(dimension)`
 
-Removes every non-default claim in the dimension, including claims from other scripts, JSON rules and commands. Defaults stay.
+Removes every non-default claim and sequence in the dimension, including claims from other scripts, JSON rules and commands. Defaults stay.
 
 ### `Weather.cancelPlayer(player)`
 
-Removes every personal claim from the player.
+Removes every personal claim and personal sequence from the player.
+
+### Reading the current weather
+
+```js
+Weather.get(dimension);           // "clear", "rain" or "thunder"
+Weather.getForPlayer(player);     // what that player sees, including personal weather
+Weather.isRaining(dimension);     // true for rain and thunder
+Weather.isThundering(dimension);
+Weather.getRemaining(dimension);  // seconds left on the winning claim: 0 for vanilla, -1 for forever
+Weather.getClaims(dimension);     // active dimension claims, highest priority first
+```
+
+Each item returned by `getClaims` has `source`, `weather`, `priority`, `remaining` (seconds, or −1 for forever), `id` (or `null`) and `declarative` (true for defaults).
+
+### `Weather.cancelBySource(source)` and `Weather.cancelById(id)`
+
+`cancelBySource(source)` removes non-default claims and sequences created by that rule or script source, for example `"script:storm.js#1"` for a handler or `"skyrule_examples:command_sequence"` for a JSON rule. `cancelById(id)` removes every claim with the given `options.id`. Both return the number of removed claims and sequences. When called at the top level while a reload is running, the cancellation is queued and the return value is `0`.
 
 ## Player events
 
@@ -123,6 +142,8 @@ The server config sets the script limits. On NeoForge the file is `config/skyrul
 
 A file that throws or runs out of instructions while loading is skipped as a whole and reported in `/skyrule rules`. A handler that throws is logged; after five errors the handler is disabled until the next reload. A handler that hits the instruction limit stops without taking the server down.
 
-Top-level calls to `Weather.set`, `Weather.setForPlayer`, `Weather.cancelAll` or `Weather.cancelPlayer` take effect immediately and are not rolled back if the rest of the file fails. Use `Weather.default` for load-time setup.
+Top-level calls to `Weather.set`, `Weather.setForPlayer`, `Weather.cancelAll`, `Weather.cancelPlayer`, `Weather.cancelBySource` or `Weather.cancelById` are collected while the scripts load and applied once all scripts have loaded. They are not rolled back if the rest of the same file fails. With `strictReload = true` in the server config, a reload with any rule or script error keeps the previous handlers, rules and defaults and discards these queued calls. Use `Weather.default` for load-time setup.
 
-`/reload` replaces every handler. Claims that handlers already created stay in the world until they expire or are cleared with `/skyrule clear`, `/skyrule clearplayer`, `Weather.cancelAll` or `Weather.cancelPlayer`.
+`/reload` replaces every handler. Claims and sequences that handlers already created stay in the world until they expire or are cleared with `/skyrule clear`, `/skyrule clearplayer`, `Weather.cancelAll`, `Weather.cancelPlayer`, `Weather.cancelBySource` or `Weather.cancelById`.
+
+Newer triggers such as `boss_spawn`, `mob_kill`, `sunrise`, `weather_start` and the others are available in JSON rules; see [the JSON rules guide](json-rules.md).

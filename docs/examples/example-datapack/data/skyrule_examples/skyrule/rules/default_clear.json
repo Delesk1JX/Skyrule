@@ -1,0 +1,8 @@
+{
+  "trigger": "load",
+  "action": {
+    "type": "default",
+    "dimension": "minecraft:overworld",
+    "weather": "clear"
+  }
+}

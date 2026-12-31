@@ -1,0 +1,17 @@
+{
+  "trigger": {
+    "type": "block_break",
+    "id": "minecraft:oak_log"
+  },
+  "conditions": {
+    "cooldown": "10s",
+    "cooldown_scope": "player"
+  },
+  "action": {
+    "type": "weather",
+    "weather": "rain",
+    "dimension": "minecraft:overworld",
+    "duration": "1m",
+    "priority": 2
+  }
+}

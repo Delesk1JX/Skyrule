@@ -4,7 +4,7 @@
 
 # Skyrule
 
-<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 and 26.1.2"/> <img src="https://img.shields.io/badge/Loaders-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric and NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.1"><img src="https://img.shields.io/badge/Release-v0.1.1-2F80ED?style=for-the-badge" alt="Release v0.1.1"/></a> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>
+<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 and 26.1.2"/> <img src="https://img.shields.io/badge/Loaders-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric and NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.2.0"><img src="https://img.shields.io/badge/Release-v0.2.0-2F80ED?style=for-the-badge" alt="Release v0.2.0"/></a> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>
 
 <a href="https://modrinth.com/mod/skyrule"><img src="https://img.shields.io/badge/Modrinth-00AF5C?style=for-the-badge" alt="Modrinth"/></a> <a href="https://www.curseforge.com/minecraft/mc-mods/skyrule"><img src="https://img.shields.io/badge/CurseForge-F16436?style=for-the-badge" alt="CurseForge"/></a>
 
@@ -16,19 +16,21 @@
 
 </div>
 
-> **Release 0.1.1 is out.** Download the jar for your Minecraft version and loader from [Modrinth](https://modrinth.com/mod/skyrule), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) or [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.1). It fixes personal weather sync, JSON `forever` durations and a few other issues. All six builds have been checked in a dev client and on a server. The 0.1.0 release jars were also checked on production servers with NeoForge 1.21.1 and Fabric 26.1.2. On 26.1.2 weather is server-wide, see below.
+> **Release 0.2.0 is out.** Download the jar for your Minecraft version and loader from [Modrinth](https://modrinth.com/mod/skyrule), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) or [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.2.0). It adds weather sequences, more triggers and conditions, forecast/explain/validate commands, more scripting API and server-side command translations. The 0.1.0 release jars were checked on production servers with NeoForge 1.21.1 and Fabric 26.1.2. On 26.1.2 weather is server-wide, see below.
 
 ## What it does
 
 Minecraft has three weather states: clear, rain and thunder. Skyrule puts a rule engine on top of them.
 
 - **Default weather.** Set the weather a dimension starts with and keep it until something changes it. Without a default, the vanilla weather cycle runs as before.
-- **Timed weather.** Change the weather for a set time. When the timer runs out, the previous weather or the vanilla cycle takes over.
-- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, intervals or a command. Narrow them down by dimension, biome, current weather, player permissions or tags, chance and cooldown.
+- **Timed weather.** Change the weather for a set time. When the timer runs out, the previous weather or the vanilla cycle takes over. A rule can also set how long the rain and thunder levels take to fade in with `transition`.
+- **Weather sequences.** Run a chain of weather steps, for example rain, then thunder, then clear. Steps can loop, play in random order, and the sequence keeps its place across restarts.
+- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, boss spawns and deaths, player and mob kills, block breaking, item use, sunrise, sunset, full moon, weather changes, server start, intervals or a command. Narrow them down by dimension, biome, current weather, time, player permissions or scoreboard tags, a spherical region, chance and cooldown (global, per player or per dimension).
 - **Priorities.** Several rules can want different weather at once. The highest priority wins; when it expires, the next one takes over.
 - **Two scopes.** Dimension rules change the real weather and affect everyone. Player rules change only what one player sees and hears; the server weather stays the same.
-- **Survives restarts.** Active weather and timers are saved with the world.
-- **No blocks, items or GUI.** Rules live in datapacks and config files; operators get commands.
+- **Forecast and diagnostics.** `/skyrule forecast` shows planned weather changes, `/skyrule explain` shows why a player or dimension has its current weather, and `/skyrule validate` checks rules and scripts without applying them.
+- **Survives restarts.** Active weather, timers and running sequences are saved with the world.
+- **No blocks, items or GUI.** Rules live in datapacks and config files; operators get commands. Command messages can be English (`en_us`) or Russian (`ru_ru`).
 
 Skyrule does not add new weather visuals. It controls vanilla clear, rain and thunder; snow remains rain in cold biomes. Weather is global per dimension, so a player rule is visual only: it will not water someone's crops or call lightning on them alone.
 
@@ -70,7 +72,7 @@ PlayerEvents.death(event => {
 });
 ```
 
-Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md).
+Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md). Ready-to-use rules are in [docs/examples/example-datapack](docs/examples/example-datapack), with a [JSON Schema](docs/skyrule-rule.schema.json) for editors and [TypeScript declarations](docs/skyrule-api.d.ts) for scripts.
 
 ## Commands
 
@@ -81,15 +83,18 @@ Full references: [JSON rules](docs/json-rules.md) and [scripts](docs/scripts.md)
 | `/skyrule status [dimension]` | Current weather and active rules, with source, priority and time left |
 | `/skyrule weather <clear\|rain\|thunder> <duration> [dimension] [priority]` | Set dimension weather. Default priority is 100 |
 | `/skyrule player <player> <clear\|rain\|thunder> <duration> [priority]` | Set personal, visual-only weather |
-| `/skyrule clear [dimension]` | Cancel active dimension rules; defaults stay |
-| `/skyrule clearplayer <player>` | Cancel personal weather for a player |
-| `/skyrule trigger <id> [player]` | Fire a `command` trigger |
+| `/skyrule clear [dimension]` | Cancel active dimension rules and sequences; defaults stay |
+| `/skyrule clearplayer <player>` | Cancel personal weather and sequences for a player |
+| `/skyrule trigger <id> [player]` | Fire a `command` trigger and report what fired |
 | `/skyrule rules` | List loaded rules, defaults and load warnings |
 | `/skyrule reload` | Reload data packs and scripts |
+| `/skyrule forecast [dimension]` | Show planned weather changes from claims and sequences |
+| `/skyrule explain [player]` | Explain the current weather, its source, next rule and suppressed rules |
+| `/skyrule validate` | Check JSON rules and scripts without applying them |
 
 Durations look like `30s`, `5m`, `2h`, `1d` or `forever`. A weather rule without a duration stays until it is replaced or cleared.
 
-The server config has the personal weather toggle, command permission level, and script instruction and call-depth limits. NeoForge stores it at `config/skyrule-server.toml`, Fabric at `config/skyrule-server.json` with the same options and defaults, and Forge 1.20.1 at `world/serverconfig/skyrule-server.toml` (Forge keeps server configs per world). When personal weather is disabled, new personal weather is refused and saved personal rules are kept but not applied.
+The server config has the personal weather toggle, command message language (`en_us` or `ru_ru`), strict reload mode, command permission level, and script instruction and call-depth limits. NeoForge stores it at `config/skyrule-server.toml`, Fabric at `config/skyrule-server.json` with the same options and defaults, and Forge 1.20.1 at `world/serverconfig/skyrule-server.toml` (Forge keeps server configs per world). With strict reload on, a reload that finds an error in a rule or script keeps the previous rules, defaults and queued script actions. When personal weather is disabled, new personal weather is refused and saved personal rules are kept but not applied.
 
 ## Supported versions
 
@@ -136,12 +141,12 @@ In 26.1.2 vanilla made weather a single server-wide state, so every weather rule
 
 For release files, run `./gradlew dist` in the repository root and in `26.1.2/`. It collects one ready-to-use jar per selected target into `dist/`, all named the same way:
 
-- `skyrule-0.1.1+1.20.1-forge.jar`
-- `skyrule-0.1.1+1.20.1-fabric.jar`
-- `skyrule-0.1.1+1.21.1-neoforge.jar`
-- `skyrule-0.1.1+1.21.1-fabric.jar`
-- `skyrule-0.1.1+26.1.2-neoforge.jar`
-- `skyrule-0.1.1+26.1.2-fabric.jar`
+- `skyrule-0.2.0+1.20.1-forge.jar`
+- `skyrule-0.2.0+1.20.1-fabric.jar`
+- `skyrule-0.2.0+1.21.1-neoforge.jar`
+- `skyrule-0.2.0+1.21.1-fabric.jar`
+- `skyrule-0.2.0+26.1.2-neoforge.jar`
+- `skyrule-0.2.0+26.1.2-fabric.jar`
 
 Every file in `dist/` already contains Rhino. The `-all` jar that Gradle leaves in `forge-1.20.1/build/libs` is the same Forge build, the `dist/` copy just gets the common name.
 

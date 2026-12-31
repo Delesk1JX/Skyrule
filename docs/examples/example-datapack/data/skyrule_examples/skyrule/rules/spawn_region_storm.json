@@ -1,0 +1,16 @@
+{
+  "trigger": "join",
+  "conditions": {
+    "region": {
+      "center": [0, 64, 0],
+      "radius": 200
+    }
+  },
+  "action": {
+    "type": "weather",
+    "weather": "thunder",
+    "scope": "player",
+    "duration": "2m",
+    "priority": 15
+  }
+}

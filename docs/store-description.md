@@ -69,13 +69,8 @@ The [scripts guide](https://github.com/Delesk1JX/Skyrule/blob/main/docs/scripts.
 | 1.21.1 | NeoForge, Fabric |
 | 26.1.2 | NeoForge, Fabric |
 
-Minecraft 26.1.2 made weather a single server-wide state. On 26.1.2 every weather rule changes the weather for the whole server; the `dimension` condition still checks where a player is.
+## Dependencies
 
-## Installation
-
-Drop the jar for your Minecraft version and loader into the `mods` folder. On Fabric, install Fabric API as well. The mod is server-side: clients do not need it.
-
-## Links
-
-- Source and issues: https://github.com/Delesk1JX/Skyrule
-- License: MIT
+- **Fabric:** Fabric API is required.
+- **NeoForge and Forge:** only the loader and Minecraft itself, nothing else.
+- Rhino 1.9.3 is bundled inside the jar, you do not need to install it separately.

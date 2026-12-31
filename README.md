@@ -14,7 +14,7 @@
 
 </div>
 
-> **Release 0.1.0 is out.** Download the jar for your Minecraft version and loader from [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0). All six builds have been checked in a dev client and on a server. On 26.1.2 weather is server-wide, see below.
+> **Release 0.1.0 is out.** Download the jar for your Minecraft version and loader from [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0). All six builds have been checked in a dev client and on a server. The 0.1.0 release jars were also checked on production servers with NeoForge 1.21.1 and Fabric 26.1.2. On 26.1.2 weather is server-wide, see below.
 
 ## What it does
 
@@ -93,11 +93,12 @@ The server config has the personal weather toggle, command permission level, and
 
 | Minecraft | Loaders | Status |
 | --- | --- | --- |
-| 1.21.1 | NeoForge | Works and tested in a dev client and server |
+| 1.21.1 | NeoForge | Works; tested in a dev client and on a production server with 0.1.0 |
 | 1.21.1 | Fabric | Works and tested in a dev client and server |
 | 1.20.1 | Forge | Works and tested in a dev client and server |
 | 1.20.1 | Fabric | Works and tested in a dev client and server |
-| 26.1.2 | NeoForge, Fabric | Works and tested in a dev client and server |
+| 26.1.2 | NeoForge | Works and tested in a dev client and server |
+| 26.1.2 | Fabric | Works; tested in a dev client and on a production server with 0.1.0 |
 
 ## Building
 

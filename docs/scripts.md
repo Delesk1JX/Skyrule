@@ -29,7 +29,7 @@ The claim belongs to the handler that called it. When that handler calls `set` a
 
 ### `Weather.setForPlayer(player, weather, options?)`
 
-Adds a personal, visual-only claim. `player` is `event.player` or an online player's name. The player sees and hears the chosen weather; the server weather, crops, mobs and lightning stay tied to the dimension weather.
+Adds a personal, visual-only claim. `player` is `event.player` or an online player's name. The player sees and hears the chosen weather; the server weather, crops, mobs and lightning stay tied to the dimension weather. If personal weather is disabled in the server config, the call throws an error.
 
 ```js
 PlayerEvents.death(event => {

@@ -24,7 +24,7 @@ public final class JsonRules {
     private JsonRules() {
     }
 
-    public record Result(List<RegisteredRule> rules, List<DefaultSpec> defaults) {
+    public record Result(List<RegisteredRule> rules, List<DefaultSpec> defaults, List<String> warnings) {
     }
 
     public static Result parse(ResourceLocation source, JsonObject root) {
@@ -74,7 +74,7 @@ public final class JsonRules {
                 defaults.add(action.asDefault(source + "#default" + index, WeatherEngine.OVERWORLD));
                 index++;
             }
-            return new Result(rules, defaults);
+            return new Result(rules, defaults, List.of());
         }
 
         for (RuleAction action : actions) {
@@ -86,9 +86,19 @@ public final class JsonRules {
             }
         }
 
+        List<String> warnings = new ArrayList<>();
         if (trigger.type == TriggerType.TICK) {
             if (conditions.dimensions.size() > 1) {
                 throw error("a tick rule can only use one dimension in \"conditions.dimension\"; put the rest in the actions");
+            }
+            if (conditions.biome != null) {
+                warnings.add("conditions.biome needs a player event and will never match the tick trigger");
+            }
+            if (conditions.permission >= 0) {
+                warnings.add("conditions.permission needs a player event and will never match the tick trigger");
+            }
+            if (conditions.tag != null) {
+                warnings.add("conditions.tag needs a player event and will never match the tick trigger");
             }
         }
 
@@ -123,7 +133,7 @@ public final class JsonRules {
                 finalActions
         );
         rules.add(rule);
-        return new Result(rules, defaults);
+        return new Result(rules, defaults, warnings);
     }
 
     private static long parseCooldown(JsonObject root) {
@@ -380,9 +390,15 @@ public final class JsonRules {
         }
         long duration = -1L;
         if (object.has("duration")) {
-            duration = parseDuration(requiredString(object, "duration", "weather action"), "duration");
-            if (duration <= 0L) {
-                throw error("duration must be longer than zero; omit it to keep the weather until replaced");
+            String rawDuration = requiredString(object, "duration", "weather action");
+            String trimmed = rawDuration.trim();
+            if (trimmed.equalsIgnoreCase("forever") || trimmed.equalsIgnoreCase("infinite")) {
+                duration = -1L;
+            } else {
+                duration = parseDuration(rawDuration, "duration");
+                if (duration <= 0L) {
+                    throw error("duration must be longer than zero; omit it or use \"forever\" to keep the weather until replaced");
+                }
             }
         }
         int priority = object.has("priority") ? asInt(object.get("priority"), "priority") : 0;

@@ -45,9 +45,19 @@ public final class RuleRegistry {
         return this.warnings;
     }
 
-    public void dispatch(GameEvent event, WeatherEngine engine, long gameTime) {
+    public DispatchResult dispatch(GameEvent event, WeatherEngine engine, long gameTime) {
+        int matched = 0;
+        int fired = 0;
+        int conditionsFailed = 0;
+        int cooldown = 0;
+        int disabled = 0;
         for (RegisteredRule rule : this.rules) {
-            if (rule.isDisabled() || !rule.matches(event)) {
+            if (!rule.matches(event)) {
+                continue;
+            }
+            matched++;
+            if (rule.isDisabled()) {
+                disabled++;
                 continue;
             }
             GameEvent effective = event;
@@ -57,8 +67,13 @@ public final class RuleRegistry {
                     effective = GameEvent.command(event.id, null, dimension);
                 }
             }
-            this.fire(rule, effective, engine, gameTime);
+            switch (this.fire(rule, effective, engine, gameTime)) {
+                case FIRED -> fired++;
+                case CONDITIONS -> conditionsFailed++;
+                case COOLDOWN -> cooldown++;
+            }
         }
+        return new DispatchResult(matched, fired, conditionsFailed, cooldown, disabled);
     }
 
     public void tick(WeatherEngine engine, long gameTime) {
@@ -77,12 +92,12 @@ public final class RuleRegistry {
         }
     }
 
-    private void fire(RegisteredRule rule, GameEvent event, WeatherEngine engine, long gameTime) {
+    private Outcome fire(RegisteredRule rule, GameEvent event, WeatherEngine engine, long gameTime) {
         if (!rule.conditions.test(event, engine)) {
-            return;
+            return Outcome.CONDITIONS;
         }
         if (!rule.cooldownElapsed(gameTime)) {
-            return;
+            return Outcome.COOLDOWN;
         }
         rule.markFired(gameTime);
         try {
@@ -91,5 +106,14 @@ public final class RuleRegistry {
             Skyrule.LOGGER.error("[Skyrule] Rule {} failed: {}", rule.source, exception.toString());
             rule.noteError();
         }
+        return Outcome.FIRED;
+    }
+
+    private enum Outcome {
+        FIRED, CONDITIONS, COOLDOWN
+    }
+
+    /** What happened to the rules that matched one event. */
+    public record DispatchResult(int matched, int fired, int conditionsFailed, int cooldown, int disabled) {
     }
 }

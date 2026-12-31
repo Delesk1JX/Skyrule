@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
@@ -57,6 +58,26 @@ class JsonRulesTest {
     }
 
     @Test
+    void weatherActionAcceptsForever() {
+        JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "weather", "weather": "rain", "duration": "forever"}}
+                """));
+
+        assertEquals(-1L, result.rules().get(0).actions.get(0).durationTicks);
+        assertTrue(result.warnings().isEmpty());
+    }
+
+    @Test
+    void weatherActionStillRejectsBlankOrZeroDuration() {
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "weather", "weather": "rain", "duration": "0s"}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "weather", "weather": "rain", "duration": ""}}
+                """)));
+    }
+
+    @Test
     void loadRuleRegistersDefaults() {
         JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
                 {
@@ -91,6 +112,24 @@ class JsonRulesTest {
         assertEquals(12000, rule.intervalTicks);
         assertEquals(600L, rule.cooldownTicks);
         assertNull(rule.filter);
+        assertTrue(result.warnings().isEmpty());
+    }
+
+    @Test
+    void tickRuleWarnsAboutPlayerOnlyConditions() {
+        JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
+                {
+                  "trigger": {"type": "tick", "every": "30s"},
+                  "conditions": {"biome": "minecraft:forest", "permission": 2, "tag": "storm"},
+                  "action": {"type": "weather", "weather": "rain"}
+                }
+                """));
+
+        assertEquals(1, result.rules().size());
+        assertEquals(3, result.warnings().size());
+        assertTrue(result.warnings().get(0).contains("conditions.biome"));
+        assertTrue(result.warnings().get(1).contains("conditions.permission"));
+        assertTrue(result.warnings().get(2).contains("conditions.tag"));
     }
 
     @Test

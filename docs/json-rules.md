@@ -63,7 +63,7 @@ Conditions and actions without an explicit `dimension` use the event's dimension
 
 This matters for advancements: `minecraft:story/enter_the_nether` is earned in the Nether, so a rule that changes the Overworld must say `"dimension": "minecraft:overworld"` on the action (or use `player` scope). `conditions.dimension` checks where the player is, not where the weather changes.
 
-A `tick` rule can name at most one dimension in `conditions.dimension`; actions can still target any dimension.
+A `tick` rule can name at most one dimension in `conditions.dimension`; actions can still target any dimension. It also has no player, so `biome`, `permission` and `tag` never match it; the loader lists a warning for such rules.
 
 ## Conditions
 
@@ -79,6 +79,8 @@ All fields in `conditions` are optional and combine with AND.
 | `tag` | string | The player has this scoreboard tag. Player events only |
 | `chance` | 0.0–1.0 | A random roll passes |
 | `cooldown` | duration string | Enough game time passed since this rule last fired |
+
+The three player-only conditions need a player event. They also fail when a `command` trigger runs without a player. `tick` has no player, so the loader warns that such a rule can never fire.
 
 `weather` uses the dimension's current state: the winning Skyrule claim if there is one, otherwise the server's rain and thunder flags. A cooldown is kept in memory and starts counting when the rule fires; it resets on restart and on rule reload.
 

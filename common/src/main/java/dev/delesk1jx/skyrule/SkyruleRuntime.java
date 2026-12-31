@@ -28,7 +28,6 @@ public final class SkyruleRuntime {
     private static MinecraftServer server;
     private static WeatherEngine engine;
     private static ScriptManager scripts;
-    private static RuleRegistry pendingRules;
 
     private SkyruleRuntime() {
     }
@@ -39,7 +38,6 @@ public final class SkyruleRuntime {
     public static void prepare(MinecraftServer minecraftServer) {
         server = minecraftServer;
         engine = null;
-        pendingRules = null;
         scripts = new ScriptManager(minecraftServer);
     }
 
@@ -51,9 +49,8 @@ public final class SkyruleRuntime {
             return;
         }
         engine = new WeatherEngine(server);
-        pendingRules = null;
-        // The first data pack load usually happens before ServerAboutToStartEvent, so read rules again now
-        // that the engine and the worlds exist. This also covers /reload, which arrives through the listener.
+        // The first data pack load happens before the engine and the worlds exist. Read the rules now
+        // instead. Later /reload calls arrive through the resource reload listener.
         reloadRules(server.getResourceManager());
     }
 
@@ -61,7 +58,6 @@ public final class SkyruleRuntime {
         server = null;
         engine = null;
         scripts = null;
-        pendingRules = null;
     }
 
     @Nullable
@@ -95,7 +91,7 @@ public final class SkyruleRuntime {
     public static void reloadRules(ResourceManager resourceManager) {
         MinecraftServer currentServer = server;
         ScriptManager currentScripts = scripts;
-        if (currentServer == null || currentScripts == null) {
+        if (currentServer == null || currentScripts == null || engine == null) {
             return;
         }
 
@@ -120,6 +116,9 @@ public final class SkyruleRuntime {
                 for (DefaultSpec spec : result.defaults()) {
                     staged.addDefault(spec);
                 }
+                for (String warning : result.warnings()) {
+                    staged.addWarning("Rule " + ruleId + ": " + warning);
+                }
             } catch (JsonParseException exception) {
                 staged.addWarning("Rule " + ruleId + ": " + exception.getMessage());
             } catch (Exception exception) {
@@ -128,10 +127,6 @@ public final class SkyruleRuntime {
         }
 
         currentScripts.reload(staged);
-        if (engine == null) {
-            pendingRules = staged;
-            return;
-        }
         engine.applyRules(staged);
         logSummary(staged);
     }

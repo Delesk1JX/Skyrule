@@ -13,6 +13,7 @@ import dev.delesk1jx.skyrule.core.DurationParser;
 import dev.delesk1jx.skyrule.core.GameEvent;
 import dev.delesk1jx.skyrule.core.RegisteredRule;
 import dev.delesk1jx.skyrule.core.ResourceIds;
+import dev.delesk1jx.skyrule.core.RuleRegistry;
 import dev.delesk1jx.skyrule.core.Scope;
 import dev.delesk1jx.skyrule.core.WeatherEngine;
 import dev.delesk1jx.skyrule.core.WeatherType;
@@ -139,6 +140,9 @@ public final class SkyruleCommands {
 
     private static int setPlayerWeather(CommandContext<CommandSourceStack> context, int priority) throws CommandSyntaxException {
         WeatherEngine engine = engine();
+        if (!engine.personalWeatherEnabled()) {
+            throw new SimpleCommandExceptionType(Component.literal("Personal weather is disabled in the server config")).create();
+        }
         ServerPlayer player = EntityArgument.getPlayer(context, "player");
         WeatherType type = weather(context);
         long ticks = duration(context);
@@ -170,10 +174,37 @@ public final class SkyruleCommands {
     private static int trigger(CommandContext<CommandSourceStack> context, ServerPlayer player) throws CommandSyntaxException {
         WeatherEngine engine = engine();
         String id = StringArgumentType.getString(context, "id");
-        engine.dispatch(GameEvent.command(id, player, WeatherEngine.OVERWORLD));
-        context.getSource().sendSuccess(() -> Component.literal("Triggered \"" + id + "\""
-                + (player == null ? "" : " for " + player.getScoreboardName())), false);
-        return 1;
+        RuleRegistry.DispatchResult result = engine.dispatch(GameEvent.command(id, player, WeatherEngine.OVERWORLD));
+        String target = player == null ? "" : " for " + player.getScoreboardName();
+        if (result.matched() == 0) {
+            context.getSource().sendFailure(Component.literal("Unknown trigger \"" + id + "\""));
+            return 0;
+        }
+        String skipped = describeSkipped(result);
+        if (result.fired() == 0) {
+            context.getSource().sendFailure(Component.literal("Trigger \"" + id + "\"" + target
+                    + " did not fire any rules (" + skipped + ")"));
+            return 0;
+        }
+        String rules = result.fired() + (result.fired() == 1 ? " rule" : " rules");
+        String message = "Triggered \"" + id + "\"" + target + " (" + rules + " fired"
+                + (skipped.isEmpty() ? "" : "; " + skipped) + ")";
+        context.getSource().sendSuccess(() -> Component.literal(message), false);
+        return result.fired();
+    }
+
+    private static String describeSkipped(RuleRegistry.DispatchResult result) {
+        List<String> parts = new java.util.ArrayList<>();
+        if (result.conditionsFailed() > 0) {
+            parts.add(result.conditionsFailed() + " conditions not met");
+        }
+        if (result.cooldown() > 0) {
+            parts.add(result.cooldown() + " on cooldown");
+        }
+        if (result.disabled() > 0) {
+            parts.add(result.disabled() + " disabled");
+        }
+        return String.join(", ", parts);
     }
 
     private static int status(CommandContext<CommandSourceStack> context, ResourceLocation dimension) throws CommandSyntaxException {
@@ -200,13 +231,18 @@ public final class SkyruleCommands {
             out.append('\n').append("  ").append(describeClaim(claim, now));
         }
 
+        boolean shownPersonalClaims = false;
         if (level != null) {
             for (ServerPlayer player : level.players()) {
                 List<Claim> playerClaims = engine.claimsFor(Scope.PLAYER, null, player.getUUID(), now);
                 for (Claim claim : playerClaims) {
                     out.append('\n').append("  ").append(player.getScoreboardName()).append(": ").append(describeClaim(claim, now));
+                    shownPersonalClaims = true;
                 }
             }
+        }
+        if (shownPersonalClaims && !engine.personalWeatherEnabled()) {
+            out.append('\n').append("Note: personal weather is disabled in the server config; the personal rules above are saved but not applied.");
         }
 
         String text = out.toString();

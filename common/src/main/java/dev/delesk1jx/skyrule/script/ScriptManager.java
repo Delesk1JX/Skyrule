@@ -181,6 +181,9 @@ public final class ScriptManager {
                 WeatherType type = weatherArg(args, 1, "Weather.setForPlayer");
                 Options options = options(args, 2);
                 WeatherEngine engine = engine("Weather.setForPlayer");
+                if (!engine.personalWeatherEnabled()) {
+                    throw error("Weather.setForPlayer: personal weather is disabled in the server config");
+                }
                 engine.addClaim(script.currentSource, Scope.PLAYER, player.level().dimension().location(), player.getUUID(),
                         type, options.duration, options.priority, false);
                 return Undefined.instance;

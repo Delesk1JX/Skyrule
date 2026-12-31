@@ -78,12 +78,16 @@ public final class WeatherEngine {
 
     public void addClaim(String source, Scope scope, ResourceLocation dimension, @Nullable UUID player, WeatherType weather,
                          long durationTicks, int priority, boolean declarative) {
+        if (scope == Scope.PLAYER && !this.personalWeatherEnabled()) {
+            return;
+        }
         if (scope == Scope.DIMENSION) {
             dimension = weatherKey(dimension);
         }
         ResourceLocation target = dimension;
         long now = this.gameTime();
-        this.data.claims().removeIf(claim -> claim.source.equals(source) && claim.matchesTarget(scope, target, player));
+        this.data.claims().removeIf(claim ->
+                replacesExisting(claim, source, scope, target, player, declarative));
         long expiresAt = durationTicks > 0L ? now + durationTicks : -1L;
         int effectivePriority = declarative ? Claim.DEFAULT_PRIORITY : priority;
         Claim claim = new Claim(source, scope, target, player, weather, effectivePriority, expiresAt,
@@ -131,8 +135,18 @@ public final class WeatherEngine {
     @Nullable
     public Claim winner(Scope scope, @Nullable ResourceLocation dimension, @Nullable UUID player, long now) {
         ResourceLocation target = scope == Scope.DIMENSION && dimension != null ? weatherKey(dimension) : dimension;
+        return selectWinner(this.data.claims(), scope, target, player, now);
+    }
+
+    /**
+     * Picks the highest-priority, then newest, unexpired claim for a target. The dimension is already
+     * mapped through {@link #weatherKey(ResourceLocation)} by the caller.
+     */
+    @Nullable
+    static Claim selectWinner(Iterable<Claim> claims, Scope scope, @Nullable ResourceLocation target,
+                              @Nullable UUID player, long now) {
         Claim best = null;
-        for (Claim claim : this.data.claims()) {
+        for (Claim claim : claims) {
             if (claim.scope != scope || claim.expired(now) || !claim.matchesTarget(scope, target, player)) {
                 continue;
             }
@@ -141,6 +155,18 @@ public final class WeatherEngine {
             }
         }
         return best;
+    }
+
+    /** A new claim replaces older claims from the same source and target, but defaults and timed claims stay separate. */
+    static boolean replacesExisting(Claim claim, String source, Scope scope, ResourceLocation target,
+                                    @Nullable UUID player, boolean declarative) {
+        return claim.source.equals(source)
+                && claim.declarative == declarative
+                && claim.matchesTarget(scope, target, player);
+    }
+
+    public boolean personalWeatherEnabled() {
+        return Platform.get().personalWeather();
     }
 
     @Nullable
@@ -172,7 +198,7 @@ public final class WeatherEngine {
     }
 
     public boolean hasPersonalClaims(ServerPlayer player) {
-        return dev.delesk1jx.skyrule.platform.Platform.get().personalWeather()
+        return this.personalWeatherEnabled()
                 && this.winner(Scope.PLAYER, null, player.getUUID()) != null;
     }
 
@@ -190,8 +216,8 @@ public final class WeatherEngine {
     // Events
     // ---------------------------------------------------------------------
 
-    public void dispatch(GameEvent event) {
-        this.registry.dispatch(event, this, this.gameTime());
+    public RuleRegistry.DispatchResult dispatch(GameEvent event) {
+        return this.registry.dispatch(event, this, this.gameTime());
     }
 
     public void sendRuleMessage(GameEvent event, String text) {
@@ -277,13 +303,13 @@ public final class WeatherEngine {
 
         if (rainingChanged) {
             state.raining = targetRaining;
-            this.sendToNonPersonal(level, eventPacket(targetRaining, 0.0F), now);
+            this.sendToNonPersonal(level, eventPacket(targetRaining, 0.0F));
         }
         if (rainingChanged || rainChanged) {
-            this.sendToNonPersonal(level, new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, state.rainLevel), now);
+            this.sendToNonPersonal(level, new ClientboundGameEventPacket(ClientboundGameEventPacket.RAIN_LEVEL_CHANGE, state.rainLevel));
         }
         if (rainingChanged || thunderChanged) {
-            this.sendToNonPersonal(level, new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, state.thunderLevel), now);
+            this.sendToNonPersonal(level, new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, state.thunderLevel));
         }
     }
 
@@ -309,14 +335,13 @@ public final class WeatherEngine {
                 }
                 this.syncPersonal(player, state, personalWinner.weather);
             } else {
-                boolean returned = false;
-                if (state != null) {
+                boolean hadPersonal = state != null;
+                if (hadPersonal) {
                     this.syncNormalView(player, state);
                     this.personal.remove(uuid);
-                    returned = true;
                 }
                 ForcedState forcedState = this.forced.get(dimension);
-                if (forcedState != null && (entered || returned || resync)) {
+                if (!hadPersonal && forcedState != null && (entered || resync)) {
                     this.sendFullView(player, forcedState.raining, forcedState.rainLevel, forcedState.thunderLevel);
                 }
             }
@@ -397,9 +422,9 @@ public final class WeatherEngine {
         player.connection.send(new ClientboundGameEventPacket(ClientboundGameEventPacket.THUNDER_LEVEL_CHANGE, thunderLevel));
     }
 
-    private void sendToNonPersonal(ServerLevel level, ClientboundGameEventPacket packet, long now) {
+    private void sendToNonPersonal(ServerLevel level, ClientboundGameEventPacket packet) {
         for (ServerPlayer player : level.players()) {
-            if (this.winner(Scope.PLAYER, null, player.getUUID(), now) == null) {
+            if (!this.hasPersonalClaims(player)) {
                 player.connection.send(packet);
             }
         }

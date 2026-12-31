@@ -35,6 +35,15 @@ public interface SkyrulePlatform {
 
     boolean personalWeather();
 
+    /** Server-side language code for command messages, for example {@code en_us} or {@code ru_ru}. */
+    String language();
+
+    /** Keep the previous rules and defaults when a reload has errors. */
+    boolean strictReload();
+
+    /** True on versions where weather is one state for the whole server. */
+    boolean globalWeather();
+
     int commandPermissionLevel();
 
     boolean hasPlayerPermission(ServerPlayer player, int level);

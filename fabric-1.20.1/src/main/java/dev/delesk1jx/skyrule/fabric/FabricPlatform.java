@@ -74,6 +74,21 @@ public final class FabricPlatform implements SkyrulePlatform {
     }
 
     @Override
+    public String language() {
+        return FabricConfig.values().language;
+    }
+
+    @Override
+    public boolean strictReload() {
+        return FabricConfig.values().strictReload;
+    }
+
+    @Override
+    public boolean globalWeather() {
+        return false;
+    }
+
+    @Override
     public int commandPermissionLevel() {
         return FabricConfig.values().commandPermissionLevel;
     }

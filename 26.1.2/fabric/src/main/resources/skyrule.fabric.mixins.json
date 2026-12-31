@@ -7,6 +7,7 @@
     "PlayerAdvancementsMixin",
     "PlayerListMixin",
     "ServerLevelMixin",
+    "ServerLevelSpawnMixin",
     "ServerPlayerMixin"
   ],
   "injectors": {

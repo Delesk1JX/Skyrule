@@ -6,6 +6,8 @@ public final class NeoForgeConfig {
     public static final ModConfigSpec SPEC;
 
     public static final ModConfigSpec.BooleanValue PERSONAL_WEATHER;
+    public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
+    public static final ModConfigSpec.BooleanValue STRICT_RELOAD;
     public static final ModConfigSpec.IntValue COMMAND_PERMISSION_LEVEL;
     public static final ModConfigSpec.IntValue SCRIPT_HANDLER_INSTRUCTIONS;
     public static final ModConfigSpec.IntValue SCRIPT_LOAD_INSTRUCTIONS;
@@ -20,10 +22,19 @@ public final class NeoForgeConfig {
                 .define("personalWeather", true);
         builder.pop();
 
+        builder.push("messages");
+        LANGUAGE = builder
+                .comment("Language for /skyrule command messages: en_us or ru_ru. Missing languages fall back to en_us.")
+                .define("language", "en_us");
+        builder.pop();
+
         builder.push("commands");
         COMMAND_PERMISSION_LEVEL = builder
                 .comment("Permission level needed for /skyrule commands. 2 is the vanilla operator level.")
                 .defineInRange("permissionLevel", 2, 0, 4);
+        STRICT_RELOAD = builder
+                .comment("If true, /skyrule reload keeps the previous rules and defaults when a rule or script has errors.")
+                .define("strictReload", false);
         builder.pop();
 
         builder.push("scripts");

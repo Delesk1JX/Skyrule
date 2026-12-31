@@ -3,6 +3,7 @@ package dev.delesk1jx.skyrule.neoforge;
 import com.mojang.serialization.Codec;
 import dev.delesk1jx.skyrule.core.Claim;
 import dev.delesk1jx.skyrule.core.ClaimStorage;
+import dev.delesk1jx.skyrule.core.SequenceRun;
 import dev.delesk1jx.skyrule.platform.WeatherStore;
 import java.util.ArrayList;
 import java.util.List;
@@ -20,23 +21,30 @@ public final class NeoForgeWeatherStore extends SavedData implements WeatherStor
             Identifier.fromNamespaceAndPath("skyrule", "weather"), NeoForgeWeatherStore::new, CODEC, null);
 
     private final List<Claim> claims = new ArrayList<>();
+    private final List<SequenceRun> sequences = new ArrayList<>();
     private long nextSequence = 1L;
 
     private static NeoForgeWeatherStore fromTag(CompoundTag tag) {
         NeoForgeWeatherStore store = new NeoForgeWeatherStore();
         long[] sequence = {1L};
         store.claims.addAll(ClaimStorage.read(tag, sequence));
+        store.sequences.addAll(ClaimStorage.readSequences(tag));
         store.nextSequence = sequence[0];
         return store;
     }
 
     private CompoundTag toTag() {
-        return ClaimStorage.write(new CompoundTag(), this.claims, this.nextSequence);
+        return ClaimStorage.writeSequences(ClaimStorage.write(new CompoundTag(), this.claims, this.nextSequence), this.sequences);
     }
 
     @Override
     public List<Claim> claims() {
         return this.claims;
+    }
+
+    @Override
+    public List<SequenceRun> sequences() {
+        return this.sequences;
     }
 
     @Override

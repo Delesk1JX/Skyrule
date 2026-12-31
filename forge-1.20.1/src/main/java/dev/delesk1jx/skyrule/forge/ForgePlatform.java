@@ -79,6 +79,21 @@ public final class ForgePlatform implements SkyrulePlatform {
     }
 
     @Override
+    public String language() {
+        return ForgeConfig.LANGUAGE.get();
+    }
+
+    @Override
+    public boolean strictReload() {
+        return ForgeConfig.STRICT_RELOAD.get();
+    }
+
+    @Override
+    public boolean globalWeather() {
+        return false;
+    }
+
+    @Override
     public int commandPermissionLevel() {
         return ForgeConfig.COMMAND_PERMISSION_LEVEL.get();
     }

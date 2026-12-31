@@ -167,6 +167,208 @@ class JsonRulesTest {
     }
 
     @Test
+    void newTriggersAcceptOptionalFilters() {
+        assertEquals("minecraft:wither", JsonRules.parse(RULE_ID, json("""
+                {"trigger": {"type": "boss_spawn", "id": "minecraft:wither"},
+                 "action": {"type": "message", "text": "A boss is here."}}
+                """)).rules().get(0).filter);
+        assertEquals("rain", JsonRules.parse(RULE_ID, json("""
+                {"trigger": {"type": "weather_start", "id": "rain"},
+                 "action": {"type": "message", "text": "Rain."}}
+                """)).rules().get(0).filter);
+        assertEquals("Steve", JsonRules.parse(RULE_ID, json("""
+                {"trigger": {"type": "player_kill", "id": "Steve"},
+                 "action": {"type": "message", "text": "Duel."}}
+                """)).rules().get(0).filter);
+        assertEquals("minecraft:oak_log", JsonRules.parse(RULE_ID, json("""
+                {"trigger": {"type": "block_break", "id": "minecraft:oak_log"},
+                 "action": {"type": "cancel", "scope": "dimension"}}
+                """)).rules().get(0).filter);
+        assertNull(JsonRules.parse(RULE_ID, json("""
+                {"trigger": "server_start", "action": {"type": "weather", "weather": "clear"}}
+                """)).rules().get(0).filter);
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": {"type": "weather_start", "id": "clear"},
+                 "action": {"type": "message", "text": "x"}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": {"type": "block_break", "id": "not a block"},
+                 "action": {"type": "message", "text": "x"}}
+                """)));
+    }
+
+    @Test
+    void playerlessTriggersWarnAboutPlayerConditionsAndRejectPlayerActions() {
+        JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
+                {
+                  "trigger": {"type": "tick", "every": "30s"},
+                  "conditions": {
+                    "biome": "minecraft:forest",
+                    "permission": 2,
+                    "tag": "storm",
+                    "region": {"center": [0, 64, 0], "radius": 100}
+                  },
+                  "action": {"type": "weather", "weather": "rain"}
+                }
+                """));
+        assertEquals(4, result.warnings().size());
+        assertTrue(result.warnings().get(3).contains("conditions.region"));
+        JsonRules.Result sunrise = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "sunrise", "conditions": {"biome": "minecraft:forest"},
+                 "action": {"type": "weather", "weather": "clear"}}
+                """));
+        assertEquals(1, sunrise.warnings().size());
+        assertTrue(sunrise.warnings().get(0).contains("sunrise"));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "sunrise", "action": {"type": "weather", "weather": "rain", "scope": "player"}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "server_start", "action": {"type": "sequence", "scope": "player",
+                 "steps": [{"weather": "rain"}]}}
+                """)));
+    }
+
+    @Test
+    void regionConditionParsesAndValidates() {
+        JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "join",
+                 "conditions": {"region": {"center": [10.5, 64, -20], "radius": 150}},
+                 "action": {"type": "weather", "weather": "rain", "scope": "player"}}
+                """));
+        Region region = result.rules().get(0).conditions.region;
+        assertNotNull(region);
+        assertEquals(10.5, region.x());
+        assertEquals(64.0, region.y());
+        assertEquals(-20.0, region.z());
+        assertEquals(150.0, region.radius());
+        assertTrue(result.rules().get(0).conditions.needsPlayer());
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "join", "conditions": {"region": {"center": [0, 64, 0], "radius": 0}},
+                 "action": {"type": "message", "text": "x"}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "join", "conditions": {"region": {"center": [0, 64], "radius": 10}},
+                 "action": {"type": "message", "text": "x"}}
+                """)));
+    }
+
+    @Test
+    void cooldownScopeParses() {
+        JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death",
+                 "conditions": {"cooldown": "10m", "cooldown_scope": "player"},
+                 "action": {"type": "weather", "weather": "rain", "scope": "player"}}
+                """));
+        RegisteredRule rule = result.rules().get(0);
+        assertEquals(12000L, rule.cooldownTicks);
+        assertEquals(CooldownScope.PLAYER, rule.cooldownScope);
+        assertEquals(CooldownScope.GLOBAL, JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "conditions": {"cooldown": "10m"},
+                 "action": {"type": "message", "text": "x"}}
+                """)).rules().get(0).cooldownScope);
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "conditions": {"cooldown_scope": "player"},
+                 "action": {"type": "message", "text": "x"}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "conditions": {"cooldown": "1m", "cooldown_scope": "world_clock"},
+                 "action": {"type": "message", "text": "x"}}
+                """)));
+    }
+
+    @Test
+    void sequenceActionParsesSteps() {
+        JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
+                {
+                  "trigger": {"type": "command", "id": "storm_front"},
+                  "action": {
+                    "type": "sequence",
+                    "priority": 20,
+                    "loop": true,
+                    "random": true,
+                    "steps": [
+                      {"weather": "rain", "duration": "30s"},
+                      {"weather": "thunder", "duration": "2m"},
+                      {"weather": "clear"}
+                    ]
+                  }
+                }
+                """));
+        RuleAction action = result.rules().get(0).actions.get(0);
+        assertEquals(RuleAction.Kind.SEQUENCE, action.kind);
+        assertEquals(20, action.priority);
+        assertTrue(action.loop);
+        assertTrue(action.random);
+        assertEquals(3, action.steps.size());
+        assertEquals(600L, action.steps.get(0).durationTicks());
+        assertEquals(2400L, action.steps.get(1).durationTicks());
+        assertEquals(WeatherType.CLEAR, action.steps.get(2).weather());
+        assertEquals(-1L, action.steps.get(2).durationTicks());
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "sequence", "steps": []}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "sequence", "steps": [{"weather": "rain", "duration": "0s"}]}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "sequence", "steps": [{"weather": "rain", "extra": true}]}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "sequence", "scope": "player", "dimension": "minecraft:the_nether",
+                 "steps": [{"weather": "rain"}]}}
+                """)));
+    }
+
+    @Test
+    void weatherActionAcceptsIdAndSchemaField() {
+        JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
+                {"$schema": "https://example.invalid/schema.json",
+                 "trigger": "death",
+                 "action": {"type": "weather", "weather": "rain", "duration": "5m", "id": "summer_rain"}}
+                """));
+        assertEquals("summer_rain", result.rules().get(0).actions.get(0).id);
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "weather", "weather": "rain", "id": "  "}}
+                """)));
+    }
+
+    @Test
+    void weatherActionAcceptsTransition() {
+        JsonRules.Result slow = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death",
+                 "action": {"type": "weather", "weather": "thunder", "duration": "10m", "transition": "30s"}}
+                """));
+        assertEquals(600L, slow.rules().get(0).actions.get(0).transitionTicks);
+        JsonRules.Result instant = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death",
+                 "action": {"type": "weather", "weather": "rain", "transition": "instant"}}
+                """));
+        assertEquals(1L, instant.rules().get(0).actions.get(0).transitionTicks);
+        JsonRules.Result defaultSpeed = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "weather", "weather": "rain"}}
+                """));
+        assertEquals(0L, defaultSpeed.rules().get(0).actions.get(0).transitionTicks);
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "weather", "weather": "rain", "transition": "0s"}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "weather", "weather": "rain", "transition": "forever"}}
+                """)));
+    }
+
+    @Test
+    void claimStoresIdAndTransition() {
+        Claim claim = new Claim("test", Scope.DIMENSION, ResourceLocation.parse("minecraft:overworld"), null,
+                WeatherType.THUNDER, 10, 1234L, 5L, false, "storm", 600L);
+        net.minecraft.nbt.CompoundTag tag = claim.save();
+        Claim loaded = Claim.load(tag);
+        assertNotNull(loaded);
+        assertEquals("storm", loaded.id);
+        assertEquals(600L, loaded.transitionTicks);
+        assertEquals(10, loaded.priority);
+    }
+
+    @Test
     void conditionsSupportTagsAndTimeWindows() {
         JsonRules.Result result = JsonRules.parse(RULE_ID, json("""
                 {

@@ -14,7 +14,19 @@ public final class GameEvent {
         DIMENSION_CHANGE("dimension_change"),
         BIOME_CHANGE("biome_change"),
         COMMAND("command"),
-        INTERVAL("interval");
+        INTERVAL("interval"),
+        BOSS_SPAWN("boss_spawn"),
+        BOSS_DEATH("boss_death"),
+        PLAYER_KILL("player_kill"),
+        MOB_KILL("mob_kill"),
+        BLOCK_BREAK("block_break"),
+        ITEM_USE("item_use"),
+        SUNRISE("sunrise"),
+        SUNSET("sunset"),
+        FULL_MOON("full_moon"),
+        WEATHER_START("weather_start"),
+        WEATHER_END("weather_end"),
+        SERVER_START("server_start");
 
         private final String id;
 
@@ -66,5 +78,32 @@ public final class GameEvent {
 
     public static GameEvent interval(ResourceLocation dimension) {
         return new GameEvent(Type.INTERVAL, null, dimension, "", "", "", "");
+    }
+
+    /** An event without a player, tied to a dimension. */
+    public static GameEvent world(Type type, ResourceLocation dimension, String id, String detail) {
+        return new GameEvent(type, null, dimension, id, "", "", detail);
+    }
+
+    /** A kill event: the player is the killer, the id is the victim (entity type id or player name). */
+    public static GameEvent kill(Type type, @Nullable ServerPlayer killer, ResourceLocation victimDimension, String victimId,
+                                 String detail) {
+        return new GameEvent(type, killer, victimDimension, victimId, "", "", detail);
+    }
+
+    public static GameEvent blockBreak(ServerPlayer player, String blockId) {
+        return new GameEvent(Type.BLOCK_BREAK, player, player.level().dimension().location(), blockId, "", "", "");
+    }
+
+    public static GameEvent itemUse(ServerPlayer player, String itemId) {
+        return new GameEvent(Type.ITEM_USE, player, player.level().dimension().location(), itemId, "", "", "");
+    }
+
+    public static GameEvent weatherChange(Type type, ResourceLocation dimension, WeatherType weather) {
+        return new GameEvent(type, null, dimension, weather.id(), "", "", "");
+    }
+
+    public static GameEvent serverStart() {
+        return new GameEvent(Type.SERVER_START, null, WeatherEngine.OVERWORLD, "", "", "", "");
     }
 }

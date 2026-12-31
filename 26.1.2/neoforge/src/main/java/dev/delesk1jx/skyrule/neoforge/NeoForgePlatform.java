@@ -74,6 +74,21 @@ public final class NeoForgePlatform implements SkyrulePlatform {
     }
 
     @Override
+    public String language() {
+        return NeoForgeJsonConfig.values().language;
+    }
+
+    @Override
+    public boolean strictReload() {
+        return NeoForgeJsonConfig.values().strictReload;
+    }
+
+    @Override
+    public boolean globalWeather() {
+        return true;
+    }
+
+    @Override
     public int commandPermissionLevel() {
         return NeoForgeJsonConfig.values().commandPermissionLevel;
     }

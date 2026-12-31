@@ -6,6 +6,8 @@ public final class ForgeConfig {
     public static final ForgeConfigSpec SPEC;
 
     public static final ForgeConfigSpec.BooleanValue PERSONAL_WEATHER;
+    public static final ForgeConfigSpec.ConfigValue<String> LANGUAGE;
+    public static final ForgeConfigSpec.BooleanValue STRICT_RELOAD;
     public static final ForgeConfigSpec.IntValue COMMAND_PERMISSION_LEVEL;
     public static final ForgeConfigSpec.IntValue SCRIPT_HANDLER_INSTRUCTIONS;
     public static final ForgeConfigSpec.IntValue SCRIPT_LOAD_INSTRUCTIONS;
@@ -20,10 +22,19 @@ public final class ForgeConfig {
                 .define("personalWeather", true);
         builder.pop();
 
+        builder.push("messages");
+        LANGUAGE = builder
+                .comment("Language for /skyrule command messages: en_us or ru_ru. Missing languages fall back to en_us.")
+                .define("language", "en_us");
+        builder.pop();
+
         builder.push("commands");
         COMMAND_PERMISSION_LEVEL = builder
                 .comment("Permission level needed for /skyrule commands. 2 is the vanilla operator level.")
                 .defineInRange("permissionLevel", 2, 0, 4);
+        STRICT_RELOAD = builder
+                .comment("If true, /skyrule reload keeps the previous rules and defaults when a rule or script has errors.")
+                .define("strictReload", false);
         builder.pop();
 
         builder.push("scripts");

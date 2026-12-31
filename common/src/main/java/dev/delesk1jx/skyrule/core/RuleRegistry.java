@@ -2,22 +2,32 @@ package dev.delesk1jx.skyrule.core;
 
 import dev.delesk1jx.skyrule.Skyrule;
 import java.util.ArrayList;
+import java.util.EnumMap;
 import java.util.List;
+import java.util.Map;
 import net.minecraft.resources.ResourceLocation;
 
 public final class RuleRegistry {
     private final List<RegisteredRule> rules = new ArrayList<>();
+    private final Map<GameEvent.Type, List<RegisteredRule>> rulesByType = new EnumMap<>(GameEvent.Type.class);
     private final List<DefaultSpec> defaults = new ArrayList<>();
     private final List<String> warnings = new ArrayList<>();
 
     public void clear() {
         this.rules.clear();
+        this.rulesByType.clear();
         this.defaults.clear();
         this.warnings.clear();
     }
 
     public void addRule(RegisteredRule rule) {
         this.rules.add(rule);
+        this.rulesByType.computeIfAbsent(rule.trigger, key -> new ArrayList<>()).add(rule);
+    }
+
+    public boolean hasRules(GameEvent.Type type) {
+        List<RegisteredRule> matching = this.rulesByType.get(type);
+        return matching != null && !matching.isEmpty();
     }
 
     public void addDefault(DefaultSpec spec) {
@@ -51,7 +61,8 @@ public final class RuleRegistry {
         int conditionsFailed = 0;
         int cooldown = 0;
         int disabled = 0;
-        for (RegisteredRule rule : this.rules) {
+        List<RegisteredRule> candidates = this.rulesByType.getOrDefault(event.type, List.of());
+        for (RegisteredRule rule : candidates) {
             if (!rule.matches(event)) {
                 continue;
             }
@@ -77,8 +88,12 @@ public final class RuleRegistry {
     }
 
     public void tick(WeatherEngine engine, long gameTime) {
-        for (RegisteredRule rule : this.rules) {
-            if (rule.isDisabled() || rule.trigger != GameEvent.Type.INTERVAL || rule.intervalTicks <= 0) {
+        List<RegisteredRule> intervals = this.rulesByType.get(GameEvent.Type.INTERVAL);
+        if (intervals == null) {
+            return;
+        }
+        for (RegisteredRule rule : intervals) {
+            if (rule.isDisabled() || rule.intervalTicks <= 0) {
                 continue;
             }
             if (gameTime % rule.intervalTicks != 0L) {
@@ -96,10 +111,10 @@ public final class RuleRegistry {
         if (!rule.conditions.test(event, engine)) {
             return Outcome.CONDITIONS;
         }
-        if (!rule.cooldownElapsed(gameTime)) {
+        if (!rule.cooldownElapsed(gameTime, event)) {
             return Outcome.COOLDOWN;
         }
-        rule.markFired(gameTime);
+        rule.markFired(gameTime, event);
         try {
             rule.runner.run(event, rule);
         } catch (RuntimeException exception) {

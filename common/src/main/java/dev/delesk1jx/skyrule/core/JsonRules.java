@@ -28,7 +28,7 @@ public final class JsonRules {
     }
 
     public static Result parse(ResourceLocation source, JsonObject root) {
-        checkKeys(root, "rule", Set.of("trigger", "conditions", "actions", "action"));
+        checkKeys(root, "rule", Set.of("$schema", "trigger", "conditions", "actions", "action"));
 
         Trigger trigger = parseTrigger(root.get("trigger"));
         Conditions conditions = root.has("conditions") ? parseConditions(root.getAsJsonObject("conditions")) : Conditions.NONE;
@@ -77,36 +77,25 @@ public final class JsonRules {
             return new Result(rules, defaults, List.of());
         }
 
+        boolean triggerWithoutPlayer = triggerHasNoPlayer(trigger.type);
         for (RuleAction action : actions) {
             if (action.kind == RuleAction.Kind.DEFAULT) {
                 throw error("\"default\" actions are only allowed with the load trigger");
             }
-            if (trigger.type == TriggerType.TICK && action.scope == Scope.PLAYER && action.kind != RuleAction.Kind.MESSAGE) {
-                throw error("player-scoped actions need a player event; the tick trigger has none");
+            if (triggerWithoutPlayer && action.scope == Scope.PLAYER && action.kind != RuleAction.Kind.MESSAGE) {
+                throw error("player-scoped actions need a player event; the " + trigger.type.id + " trigger has none");
             }
         }
 
         List<String> warnings = new ArrayList<>();
-        if (trigger.type == TriggerType.TICK) {
-            if (conditions.dimensions.size() > 1) {
-                throw error("a tick rule can only use one dimension in \"conditions.dimension\"; put the rest in the actions");
-            }
-            if (conditions.biome != null) {
-                warnings.add("conditions.biome needs a player event and will never match the tick trigger");
-            }
-            if (conditions.permission >= 0) {
-                warnings.add("conditions.permission needs a player event and will never match the tick trigger");
-            }
-            if (conditions.tag != null) {
-                warnings.add("conditions.tag needs a player event and will never match the tick trigger");
-            }
+        if (trigger.type == TriggerType.TICK && conditions.dimensions.size() > 1) {
+            throw error("a tick rule can only use one dimension in \"conditions.dimension\"; put the rest in the actions");
+        }
+        if (triggerWithoutPlayer) {
+            addPlayerConditionWarnings(conditions, trigger.type.id, warnings);
         }
 
-        long cooldown = 0L;
-        long parsedCooldown = parseCooldown(root);
-        if (parsedCooldown > 0L) {
-            cooldown = parsedCooldown;
-        }
+        CooldownConfig cooldown = parseCooldown(root);
 
         String filter = trigger.id;
         if (trigger.type == TriggerType.TICK) {
@@ -120,7 +109,8 @@ public final class JsonRules {
                 filter,
                 trigger.intervalTicks,
                 conditions,
-                cooldown,
+                cooldown.ticks(),
+                cooldown.scope(),
                 (event, registered) -> {
                     WeatherEngine engine = SkyruleRuntime.engine();
                     if (engine == null) {
@@ -136,24 +126,59 @@ public final class JsonRules {
         return new Result(rules, defaults, warnings);
     }
 
-    private static long parseCooldown(JsonObject root) {
+    private static boolean triggerHasNoPlayer(TriggerType type) {
+        return switch (type) {
+            case TICK, BOSS_SPAWN, SUNRISE, SUNSET, FULL_MOON, WEATHER_START, WEATHER_END, SERVER_START -> true;
+            default -> false;
+        };
+    }
+
+    private static void addPlayerConditionWarnings(Conditions conditions, String triggerId, List<String> warnings) {
+        if (conditions.biome != null) {
+            warnings.add("conditions.biome needs a player event and will never match the " + triggerId + " trigger");
+        }
+        if (conditions.permission >= 0) {
+            warnings.add("conditions.permission needs a player event and will never match the " + triggerId + " trigger");
+        }
+        if (conditions.tag != null) {
+            warnings.add("conditions.tag needs a player event and will never match the " + triggerId + " trigger");
+        }
+        if (conditions.region != null) {
+            warnings.add("conditions.region needs a player event and will never match the " + triggerId + " trigger");
+        }
+    }
+
+    private record CooldownConfig(long ticks, CooldownScope scope) {
+    }
+
+    private static CooldownConfig parseCooldown(JsonObject root) {
         if (!root.has("conditions")) {
-            return 0L;
+            return new CooldownConfig(0L, CooldownScope.GLOBAL);
         }
         JsonElement conditions = root.get("conditions");
         if (!conditions.isJsonObject()) {
-            return 0L;
+            return new CooldownConfig(0L, CooldownScope.GLOBAL);
         }
-        JsonElement cooldown = conditions.getAsJsonObject().get("cooldown");
-        if (cooldown == null) {
-            return 0L;
+        JsonObject object = conditions.getAsJsonObject();
+        CooldownScope scope = CooldownScope.GLOBAL;
+        if (object.has("cooldown_scope")) {
+            String text = asString(object.get("cooldown_scope"), "conditions.cooldown_scope");
+            scope = CooldownScope.parse(text);
+            if (scope == null) {
+                throw error("conditions.cooldown_scope must be global, player or dimension");
+            }
         }
-        String text = asString(cooldown, "conditions.cooldown");
-        long ticks = DurationParser.parseTicks(text);
+        if (!object.has("cooldown")) {
+            if (object.has("cooldown_scope")) {
+                throw error("conditions.cooldown_scope needs conditions.cooldown");
+            }
+            return new CooldownConfig(0L, scope);
+        }
+        long ticks = parseDuration(requiredString(object, "cooldown", "conditions"), "conditions.cooldown");
         if (ticks <= 0L) {
             throw error("conditions.cooldown must be longer than zero");
         }
-        return ticks;
+        return new CooldownConfig(ticks, scope);
     }
 
     private enum TriggerType {
@@ -166,7 +191,19 @@ public final class JsonRules {
         DIMENSION_CHANGE(GameEvent.Type.DIMENSION_CHANGE, "dimension_change"),
         BIOME_CHANGE(GameEvent.Type.BIOME_CHANGE, "biome_change"),
         COMMAND(GameEvent.Type.COMMAND, "command"),
-        TICK(GameEvent.Type.INTERVAL, "tick");
+        TICK(GameEvent.Type.INTERVAL, "tick"),
+        BOSS_SPAWN(GameEvent.Type.BOSS_SPAWN, "boss_spawn"),
+        BOSS_DEATH(GameEvent.Type.BOSS_DEATH, "boss_death"),
+        PLAYER_KILL(GameEvent.Type.PLAYER_KILL, "player_kill"),
+        MOB_KILL(GameEvent.Type.MOB_KILL, "mob_kill"),
+        BLOCK_BREAK(GameEvent.Type.BLOCK_BREAK, "block_break"),
+        ITEM_USE(GameEvent.Type.ITEM_USE, "item_use"),
+        SUNRISE(GameEvent.Type.SUNRISE, "sunrise"),
+        SUNSET(GameEvent.Type.SUNSET, "sunset"),
+        FULL_MOON(GameEvent.Type.FULL_MOON, "full_moon"),
+        WEATHER_START(GameEvent.Type.WEATHER_START, "weather_start"),
+        WEATHER_END(GameEvent.Type.WEATHER_END, "weather_end"),
+        SERVER_START(GameEvent.Type.SERVER_START, "server_start");
 
         @Nullable
         final GameEvent.Type eventType;
@@ -269,14 +306,54 @@ public final class JsonRules {
             return new Trigger(type, null, (int) ticks);
         }
 
-        if (id != null || object.has("every")) {
-            throw error("the " + typeName + " trigger takes no \"id\" or \"every\"");
+        if (object.has("every")) {
+            throw error("the " + typeName + " trigger takes no \"every\"");
+        }
+        if (type == TriggerType.BOSS_SPAWN || type == TriggerType.BOSS_DEATH || type == TriggerType.MOB_KILL
+                || type == TriggerType.BLOCK_BREAK || type == TriggerType.ITEM_USE) {
+            return new Trigger(type, normalizeResourceId(id, typeName), 0);
+        }
+        if (type == TriggerType.PLAYER_KILL) {
+            if (id != null) {
+                if (id.isBlank()) {
+                    throw error("the player_kill trigger id cannot be empty");
+                }
+                id = id.trim();
+            }
+            return new Trigger(type, id, 0);
+        }
+        if (type == TriggerType.WEATHER_START || type == TriggerType.WEATHER_END) {
+            if (id != null) {
+                WeatherType weather = WeatherType.parse(id);
+                if (weather == null || weather == WeatherType.CLEAR) {
+                    throw error("the " + typeName + " trigger id must be \"rain\" or \"thunder\"");
+                }
+                id = weather.id();
+            }
+            return new Trigger(type, id, 0);
+        }
+
+        if (id != null) {
+            throw error("the " + typeName + " trigger takes no \"id\"");
         }
         return new Trigger(type, null, 0);
     }
 
+    @Nullable
+    private static String normalizeResourceId(@Nullable String id, String trigger) {
+        if (id == null) {
+            return null;
+        }
+        ResourceLocation parsed = ResourceIds.tryParse(id);
+        if (parsed == null) {
+            throw error("invalid " + trigger + " trigger id \"" + id + "\"");
+        }
+        return parsed.toString();
+    }
+
     private static Conditions parseConditions(JsonObject object) {
-        checkKeys(object, "conditions", Set.of("dimension", "biome", "weather", "time", "permission", "tag", "chance", "cooldown"));
+        checkKeys(object, "conditions", Set.of("dimension", "biome", "weather", "time", "permission", "tag", "chance",
+                "cooldown", "cooldown_scope", "region"));
 
         Set<ResourceLocation> dimensions = new LinkedHashSet<>();
         if (object.has("dimension")) {
@@ -351,6 +428,42 @@ public final class JsonRules {
 
         String tag = object.has("tag") ? requiredString(object, "tag", "conditions") : null;
 
+        Region region = null;
+        if (object.has("region")) {
+            JsonElement element = object.get("region");
+            if (!element.isJsonObject()) {
+                throw error("conditions.region must be an object like {\"center\": [x, y, z], \"radius\": 150}");
+            }
+            JsonObject regionObject = element.getAsJsonObject();
+            checkKeys(regionObject, "conditions.region", Set.of("center", "radius"));
+            JsonElement center = regionObject.get("center");
+            if (center == null || !center.isJsonArray() || center.getAsJsonArray().size() != 3) {
+                throw error("conditions.region.center must be an array of three numbers");
+            }
+            JsonArray centerArray = center.getAsJsonArray();
+            double x = asDouble(centerArray.get(0), "conditions.region.center");
+            double y = asDouble(centerArray.get(1), "conditions.region.center");
+            double z = asDouble(centerArray.get(2), "conditions.region.center");
+            if (!regionObject.has("radius")) {
+                throw error("conditions.region needs \"radius\"");
+            }
+            double radius = asDouble(regionObject.get("radius"), "conditions.region.radius");
+            if (!(radius > 0.0) || Double.isInfinite(radius)) {
+                throw error("conditions.region.radius must be greater than zero");
+            }
+            region = new Region(x, y, z, radius);
+        }
+
+        if (object.has("cooldown_scope")) {
+            String scopeText = requiredString(object, "cooldown_scope", "conditions");
+            if (CooldownScope.parse(scopeText) == null) {
+                throw error("conditions.cooldown_scope must be global, player or dimension");
+            }
+            if (!object.has("cooldown")) {
+                throw error("conditions.cooldown_scope needs conditions.cooldown");
+            }
+        }
+
         double chance = 1.0;
         if (object.has("chance")) {
             chance = asDouble(object.get("chance"), "conditions.chance");
@@ -366,7 +479,7 @@ public final class JsonRules {
             }
         }
 
-        return new Conditions(dimensions, biome, biomeTag, weather, timeMin, timeMax, permission, tag, chance);
+        return new Conditions(dimensions, biome, biomeTag, weather, timeMin, timeMax, permission, tag, region, chance);
     }
 
     private static RuleAction parseAction(JsonObject object, TriggerType trigger) {
@@ -376,34 +489,110 @@ public final class JsonRules {
             case "default" -> parseDefaultAction(object);
             case "cancel" -> parseCancelAction(object);
             case "message" -> parseMessageAction(object);
+            case "sequence" -> parseSequenceAction(object);
             default -> throw error("unknown action type \"" + type + "\"");
         };
     }
 
     private static RuleAction parseWeatherAction(JsonObject object) {
-        checkKeys(object, "weather action", Set.of("type", "weather", "scope", "dimension", "duration", "priority"));
+        checkKeys(object, "weather action", Set.of("type", "weather", "scope", "dimension", "duration", "priority", "id", "transition"));
         WeatherType weather = requiredWeather(object, "weather");
         Scope scope = parseScope(object);
         ResourceLocation dimension = optionalDimension(object);
         if (scope == Scope.PLAYER && dimension != null) {
             throw error("a player-scoped weather action cannot set \"dimension\"");
         }
-        long duration = -1L;
-        if (object.has("duration")) {
-            String rawDuration = requiredString(object, "duration", "weather action");
-            String trimmed = rawDuration.trim();
-            if (trimmed.equalsIgnoreCase("forever") || trimmed.equalsIgnoreCase("infinite")) {
-                duration = -1L;
-            } else {
-                duration = parseDuration(rawDuration, "duration");
-                if (duration <= 0L) {
-                    throw error("duration must be longer than zero; omit it or use \"forever\" to keep the weather until replaced");
-                }
-            }
+        long duration = parseWeatherDuration(object, -1L);
+        int priority = object.has("priority") ? asInt(object.get("priority"), "priority") : 0;
+        checkPriority(priority);
+        String id = parseEffectId(object);
+        long transition = parseTransition(object);
+        return new RuleAction(RuleAction.Kind.WEATHER, weather, scope, dimension, duration, priority, "", id, null,
+                false, false, transition);
+    }
+
+    private static long parseTransition(JsonObject object) {
+        if (!object.has("transition")) {
+            return 0L;
+        }
+        String raw = requiredString(object, "transition", "weather action").trim();
+        if (raw.equalsIgnoreCase("instant")) {
+            return 1L;
+        }
+        long ticks = parseDuration(raw, "transition");
+        if (ticks <= 0L) {
+            throw error("transition must be longer than zero; use \"instant\" or \"1t\" for an instant change");
+        }
+        return ticks;
+    }
+
+    private static long parseWeatherDuration(JsonObject object, long fallback) {
+        if (!object.has("duration")) {
+            return fallback;
+        }
+        String rawDuration = requiredString(object, "duration", "action");
+        String trimmed = rawDuration.trim();
+        if (trimmed.equalsIgnoreCase("forever") || trimmed.equalsIgnoreCase("infinite")) {
+            return -1L;
+        }
+        long duration = parseDuration(rawDuration, "duration");
+        if (duration <= 0L) {
+            throw error("duration must be longer than zero; omit it or use \"forever\" to keep the weather until replaced");
+        }
+        return duration;
+    }
+
+    @Nullable
+    private static String parseEffectId(JsonObject object) {
+        if (!object.has("id")) {
+            return null;
+        }
+        String id = requiredString(object, "id", "action").trim();
+        if (id.isEmpty()) {
+            throw error("action \"id\" cannot be empty");
+        }
+        return id;
+    }
+
+    private static RuleAction parseSequenceAction(JsonObject object) {
+        checkKeys(object, "sequence action", Set.of("type", "steps", "scope", "dimension", "priority", "loop", "random"));
+        Scope scope = parseScope(object);
+        ResourceLocation dimension = optionalDimension(object);
+        if (scope == Scope.PLAYER && dimension != null) {
+            throw error("a player-scoped sequence action cannot set \"dimension\"");
         }
         int priority = object.has("priority") ? asInt(object.get("priority"), "priority") : 0;
         checkPriority(priority);
-        return new RuleAction(RuleAction.Kind.WEATHER, weather, scope, dimension, duration, priority, "");
+        boolean loop = optionalBoolean(object, "loop", "sequence action", false);
+        boolean random = optionalBoolean(object, "random", "sequence action", false);
+        JsonElement stepsElement = object.get("steps");
+        if (stepsElement == null || !stepsElement.isJsonArray() || stepsElement.getAsJsonArray().isEmpty()) {
+            throw error("a sequence action needs a non-empty \"steps\" array");
+        }
+        List<SequenceStep> steps = new ArrayList<>();
+        for (JsonElement element : stepsElement.getAsJsonArray()) {
+            if (!element.isJsonObject()) {
+                throw error("every sequence step must be an object");
+            }
+            JsonObject step = element.getAsJsonObject();
+            checkKeys(step, "sequence step", Set.of("weather", "duration"));
+            WeatherType weather = requiredWeather(step, "weather");
+            long duration = parseWeatherDuration(step, -1L);
+            steps.add(new SequenceStep(weather, duration));
+        }
+        return new RuleAction(RuleAction.Kind.SEQUENCE, null, scope, dimension, -1L, priority, "", null, steps,
+                loop, random);
+    }
+
+    private static boolean optionalBoolean(JsonObject object, String key, String where, boolean fallback) {
+        if (!object.has(key)) {
+            return fallback;
+        }
+        JsonElement element = object.get(key);
+        if (!element.isJsonPrimitive() || !element.getAsJsonPrimitive().isBoolean()) {
+            throw error(where + "." + key + " must be true or false");
+        }
+        return element.getAsBoolean();
     }
 
     private static RuleAction parseDefaultAction(JsonObject object) {

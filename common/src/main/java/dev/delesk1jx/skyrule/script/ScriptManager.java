@@ -25,6 +25,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
 import java.util.UUID;
+import java.util.function.Consumer;
 import java.util.stream.Stream;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
@@ -58,6 +59,12 @@ public final class ScriptManager {
     private final Path scriptsDir;
     private final SandboxContextFactory contextFactory = new SandboxContextFactory();
     private final List<ScriptFile> scripts = new ArrayList<>();
+    private final List<Runnable> deferredOps = new ArrayList<>();
+    private boolean loading;
+    private boolean dryRun;
+
+    public record ScriptValidation(int validScripts, int handlers, List<String> errors) {
+    }
 
     public ScriptManager(MinecraftServer server) {
         this.server = server;
@@ -71,8 +78,11 @@ public final class ScriptManager {
     /**
      * Reloads every script into the given registry. A script that fails while loading leaves no handlers behind.
      */
-    public void reload(RuleRegistry registry) {
+    /** Loads every script into the given registry. Returns false when at least one script failed to load. */
+    public boolean reload(RuleRegistry registry) {
         this.scripts.clear();
+        this.deferredOps.clear();
+        this.loading = false;
         try {
             boolean freshFolder = Files.notExists(this.scriptsDir);
             Files.createDirectories(this.scriptsDir);
@@ -81,25 +91,81 @@ public final class ScriptManager {
             }
         } catch (IOException exception) {
             registry.addWarning("Could not create the scripts folder " + this.scriptsDir + ": " + exception.getMessage());
-            return;
+            return false;
         }
 
+        List<Path> files = this.listScripts(registry);
+        if (files == null) {
+            return false;
+        }
+
+        boolean ok = true;
+        for (Path file : files) {
+            if (!this.loadScript(file, registry, false)) {
+                ok = false;
+            }
+        }
+        if (!this.scripts.isEmpty()) {
+            Skyrule.LOGGER.info("[Skyrule] Loaded {} script(s)", this.scripts.size());
+        }
+        return ok;
+    }
+
+    private List<Path> listScripts(RuleRegistry registry) {
         List<Path> files = new ArrayList<>();
         try (Stream<Path> stream = Files.list(this.scriptsDir)) {
             stream.filter(path -> Files.isRegularFile(path) && path.getFileName().toString().endsWith(".js"))
                     .sorted(Comparator.comparing(path -> path.getFileName().toString()))
                     .forEach(files::add);
         } catch (IOException exception) {
-            registry.addWarning("Could not list scripts in " + this.scriptsDir + ": " + exception.getMessage());
-            return;
+            if (registry != null) {
+                registry.addWarning("Could not list scripts in " + this.scriptsDir + ": " + exception.getMessage());
+            }
+            return null;
         }
+        return files;
+    }
 
+    /** Checks every script without registering handlers or changing the weather. */
+    public ScriptValidation validate() {
+        List<String> errors = new ArrayList<>();
+        if (!Files.isDirectory(this.scriptsDir)) {
+            return new ScriptValidation(0, 0, errors);
+        }
+        List<Path> files = this.listScripts(null);
+        if (files == null) {
+            errors.add("Could not read the scripts folder " + this.scriptsDir);
+            return new ScriptValidation(0, 0, errors);
+        }
+        int valid = 0;
+        int handlers = 0;
         for (Path file : files) {
-            this.loadScript(file, registry);
+            RuleRegistry scratch = new RuleRegistry();
+            if (this.loadScript(file, scratch, true)) {
+                valid++;
+                handlers += scratch.rules().size();
+            } else {
+                errors.addAll(scratch.warnings());
+            }
         }
-        if (!this.scripts.isEmpty()) {
-            Skyrule.LOGGER.info("[Skyrule] Loaded {} script(s)", this.scripts.size());
+        return new ScriptValidation(valid, handlers, errors);
+    }
+
+    /** Applies top-level weather calls collected while scripts were loading. */
+    public void applyDeferred() {
+        List<Runnable> ops = new ArrayList<>(this.deferredOps);
+        this.deferredOps.clear();
+        for (Runnable op : ops) {
+            try {
+                op.run();
+            } catch (RuntimeException exception) {
+                Skyrule.LOGGER.error("[Skyrule] Deferred script action failed: {}", exception.toString());
+            }
         }
+    }
+
+    public void discardDeferred() {
+        this.deferredOps.clear();
     }
 
     private void writeExampleIfMissing() throws IOException {
@@ -114,40 +180,51 @@ public final class ScriptManager {
         }
     }
 
-    private void loadScript(Path file, RuleRegistry registry) {
+    private boolean loadScript(Path file, RuleRegistry registry, boolean validateOnly) {
         String fileName = file.getFileName().toString();
         RuleRegistry staged = new RuleRegistry();
         Context cx = this.contextFactory.enterContext();
-        ScriptFile script = null;
+        boolean previousLoading = this.loading;
+        boolean previousDryRun = this.dryRun;
         try {
             this.setupContext(cx);
             Scriptable scope = cx.initStandardObjects();
             for (String name : REMOVED_GLOBALS) {
                 scope.delete(name);
             }
-            script = new ScriptFile(fileName, scope);
+            ScriptFile script = new ScriptFile(fileName, scope, validateOnly);
             this.bind(script, scope, staged, cx);
 
             ScriptLimit limit = new ScriptLimit(Platform.get().scriptLoadInstructionLimit());
             cx.putThreadLocal(LIMIT_KEY, limit);
+            this.loading = !validateOnly;
+            this.dryRun = validateOnly;
             try (Reader reader = Files.newBufferedReader(file, StandardCharsets.UTF_8)) {
                 cx.evaluateReader(scope, reader, fileName, 1, null);
+            } finally {
+                this.loading = false;
             }
             script.currentSource = script.loadSource;
 
-            this.scripts.add(script);
+            if (!validateOnly) {
+                this.scripts.add(script);
+            }
             for (RegisteredRule rule : staged.rules()) {
                 registry.addRule(rule);
             }
             for (DefaultSpec spec : staged.defaults()) {
                 registry.addDefault(spec);
             }
+            return true;
         } catch (Throwable throwable) {
             if (isFatal(throwable)) {
                 throw (Error) unwrapFatal(throwable);
             }
             registry.addWarning("Script " + fileName + " failed to load: " + describe(throwable));
+            return false;
         } finally {
+            this.loading = previousLoading;
+            this.dryRun = previousDryRun;
             cx.removeThreadLocal(LIMIT_KEY);
             Context.exit();
         }
@@ -169,8 +246,10 @@ public final class ScriptManager {
                 WeatherType type = weatherArg(args, 1, "Weather.set");
                 ResourceLocation dimension = dimensionArg(args, 0, "Weather.set");
                 Options options = options(args, 2);
-                WeatherEngine engine = engine("Weather.set");
-                engine.addClaim(script.currentSource, Scope.DIMENSION, dimension, null, type, options.duration, options.priority, false);
+                String source = script.currentSource;
+                runOrDefer(script, "Weather.set", engine ->
+                        engine.addClaim(source, Scope.DIMENSION, dimension, null, type, options.duration,
+                                options.priority, false, options.id, options.transitionTicks));
                 return Undefined.instance;
             }
         });
@@ -180,12 +259,15 @@ public final class ScriptManager {
                 ServerPlayer player = playerArg(args, 0, "Weather.setForPlayer");
                 WeatherType type = weatherArg(args, 1, "Weather.setForPlayer");
                 Options options = options(args, 2);
-                WeatherEngine engine = engine("Weather.setForPlayer");
-                if (!engine.personalWeatherEnabled()) {
+                if (!script.dryRun && !Platform.get().personalWeather()) {
                     throw error("Weather.setForPlayer: personal weather is disabled in the server config");
                 }
-                engine.addClaim(script.currentSource, Scope.PLAYER, player.level().dimension().location(), player.getUUID(),
-                        type, options.duration, options.priority, false);
+                String source = script.currentSource;
+                ResourceLocation dimension = player.level().dimension().location();
+                UUID uuid = player.getUUID();
+                runOrDefer(script, "Weather.setForPlayer", engine ->
+                        engine.addClaim(source, Scope.PLAYER, dimension, uuid, type, options.duration,
+                                options.priority, false, options.id, options.transitionTicks));
                 return Undefined.instance;
             }
         });
@@ -202,7 +284,7 @@ public final class ScriptManager {
             @Override
             public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
                 ResourceLocation dimension = dimensionArg(args, 0, "Weather.cancelAll");
-                engine("Weather.cancelAll").cancelDimensionClaims(dimension, false);
+                runOrDefer(script, "Weather.cancelAll", engine -> engine.cancelDimensionClaims(dimension, false));
                 return Undefined.instance;
             }
         });
@@ -210,8 +292,134 @@ public final class ScriptManager {
             @Override
             public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
                 ServerPlayer player = playerArg(args, 0, "Weather.cancelPlayer");
-                engine("Weather.cancelPlayer").cancelPlayerClaims(player.getUUID());
+                UUID uuid = player.getUUID();
+                runOrDefer(script, "Weather.cancelPlayer", engine -> engine.cancelPlayerClaims(uuid));
                 return Undefined.instance;
+            }
+        });
+        put(weather, "get", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                ResourceLocation dimension = dimensionArg(args, 0, "Weather.get");
+                WeatherEngine engine = SkyruleRuntime.engine();
+                return engine == null ? WeatherType.CLEAR.id() : engine.currentWeather(dimension).id();
+            }
+        });
+        put(weather, "getForPlayer", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                ServerPlayer player = playerArg(args, 0, "Weather.getForPlayer");
+                WeatherEngine engine = SkyruleRuntime.engine();
+                return engine == null ? WeatherType.CLEAR.id() : engine.weatherForPlayer(player).id();
+            }
+        });
+        put(weather, "isRaining", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                ResourceLocation dimension = dimensionArg(args, 0, "Weather.isRaining");
+                WeatherEngine engine = SkyruleRuntime.engine();
+                return engine != null && engine.currentWeather(dimension).raining();
+            }
+        });
+        put(weather, "isThundering", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                ResourceLocation dimension = dimensionArg(args, 0, "Weather.isThundering");
+                WeatherEngine engine = SkyruleRuntime.engine();
+                return engine != null && engine.currentWeather(dimension).thundering();
+            }
+        });
+        put(weather, "getRemaining", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                ResourceLocation dimension = dimensionArg(args, 0, "Weather.getRemaining");
+                WeatherEngine engine = SkyruleRuntime.engine();
+                if (engine == null) {
+                    return 0;
+                }
+                Claim winner = engine.winner(Scope.DIMENSION, dimension, null);
+                if (winner == null) {
+                    return 0;
+                }
+                if (winner.expiresAt < 0L) {
+                    return -1;
+                }
+                return secondsLeft(winner.expiresAt, engine.gameTime());
+            }
+        });
+        put(weather, "getClaims", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                ResourceLocation dimension = dimensionArg(args, 0, "Weather.getClaims");
+                WeatherEngine engine = SkyruleRuntime.engine();
+                if (engine == null) {
+                    return cx.newArray(scope, 0);
+                }
+                long now = engine.gameTime();
+                List<Claim> claims = engine.claimsFor(Scope.DIMENSION, dimension, null, now);
+                Object[] items = new Object[claims.size()];
+                for (int i = 0; i < claims.size(); i++) {
+                    Claim claim = claims.get(i);
+                    Scriptable object = cx.newObject(scope);
+                    ScriptManager.put(object, "source", claim.source);
+                    ScriptManager.put(object, "weather", claim.weather.id());
+                    ScriptManager.put(object, "priority", claim.priority);
+                    ScriptManager.put(object, "remaining", claim.expiresAt < 0L ? -1 : secondsLeft(claim.expiresAt, now));
+                    ScriptManager.put(object, "id", claim.id);
+                    ScriptManager.put(object, "declarative", claim.declarative);
+                    items[i] = object;
+                }
+                return cx.newArray(scope, items);
+            }
+        });
+        put(weather, "cancelBySource", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                if (args.length < 1) {
+                    throw error("Weather.cancelBySource needs a source");
+                }
+                String source = stringArg(args[0], "Weather.cancelBySource source").trim();
+                if (source.isEmpty()) {
+                    throw error("Weather.cancelBySource source must not be empty");
+                }
+                if (script.dryRun) {
+                    return 0;
+                }
+                if (loading) {
+                    deferredOps.add(() -> {
+                        WeatherEngine current = SkyruleRuntime.engine();
+                        if (current != null) {
+                            current.cancelClaimsBySource(source);
+                        }
+                    });
+                    return 0;
+                }
+                return engine("Weather.cancelBySource").cancelClaimsBySource(source);
+            }
+        });
+        put(weather, "cancelById", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                if (args.length < 1) {
+                    throw error("Weather.cancelById needs an id");
+                }
+                String id = stringArg(args[0], "Weather.cancelById id").trim();
+                if (id.isEmpty()) {
+                    throw error("Weather.cancelById id must not be empty");
+                }
+                if (script.dryRun) {
+                    return 0;
+                }
+                if (loading) {
+                    deferredOps.add(() -> {
+                        WeatherEngine current = SkyruleRuntime.engine();
+                        if (current != null) {
+                            current.cancelClaimsById(id);
+                        }
+                    });
+                    return 0;
+                }
+                return engine("Weather.cancelById").cancelClaimsById(id);
             }
         });
         put(scope, "Weather", weather);
@@ -303,6 +511,10 @@ public final class ScriptManager {
     private void invokeHandler(ScriptFile script, Function function, RegisteredRule rule, GameEvent event) {
         Context cx = this.contextFactory.enterContext();
         String previousSource = script.currentSource;
+        boolean previousLoading = this.loading;
+        boolean previousDryRun = this.dryRun;
+        this.loading = false;
+        this.dryRun = false;
         try {
             this.setupContext(cx);
             ScriptLimit limit = new ScriptLimit(Platform.get().scriptHandlerInstructionLimit());
@@ -318,9 +530,31 @@ public final class ScriptManager {
             rule.noteError();
         } finally {
             script.currentSource = previousSource;
+            this.loading = previousLoading;
+            this.dryRun = previousDryRun;
             cx.removeThreadLocal(LIMIT_KEY);
             Context.exit();
         }
+    }
+
+    private void runOrDefer(ScriptFile script, String where, Consumer<WeatherEngine> action) {
+        if (script.dryRun) {
+            return;
+        }
+        if (this.loading) {
+            this.deferredOps.add(() -> {
+                WeatherEngine current = SkyruleRuntime.engine();
+                if (current != null) {
+                    action.accept(current);
+                }
+            });
+            return;
+        }
+        action.accept(engine(where));
+    }
+
+    private static int secondsLeft(long expiresAt, long now) {
+        return (int) Math.max(0L, (expiresAt - now + 19L) / 20L);
     }
 
     private Scriptable buildEventObject(Context cx, Scriptable scope, GameEvent event) {
@@ -473,7 +707,7 @@ public final class ScriptManager {
 
     private static Options options(Object[] args, int index) {
         if (index >= args.length || args[index] == null || args[index] == Undefined.instance) {
-            return new Options(-1L, 0);
+            return new Options(-1L, 0, null, 0L);
         }
         if (!(args[index] instanceof Scriptable object) || args[index] instanceof Function) {
             throw error("options must be an object like { duration: \"5m\", priority: 10 }");
@@ -500,7 +734,54 @@ public final class ScriptManager {
             }
             priority = (int) value;
         }
-        return new Options(duration, priority);
+
+        String id = null;
+        Object rawId = ScriptableObject.getProperty(object, "id");
+        if (rawId != Scriptable.NOT_FOUND && rawId != null && rawId != Undefined.instance) {
+            if (!(rawId instanceof CharSequence text)) {
+                throw error("id must be a string");
+            }
+            id = text.toString().trim();
+            if (id.isEmpty()) {
+                throw error("id must not be empty");
+            }
+            if (id.length() > 128) {
+                throw error("id must be at most 128 characters");
+            }
+        }
+
+        long transitionTicks = 0L;
+        Object rawTransition = ScriptableObject.getProperty(object, "transition");
+        if (rawTransition != Scriptable.NOT_FOUND && rawTransition != null && rawTransition != Undefined.instance) {
+            transitionTicks = transitionArg(rawTransition, "transition");
+        }
+        return new Options(duration, priority, id, transitionTicks);
+    }
+
+    private static long transitionArg(Object value, String where) {
+        if (value instanceof Number number) {
+            double seconds = number.doubleValue();
+            if (!(seconds >= 0.0) || Double.isInfinite(seconds) || seconds > 31_536_000.0) {
+                throw error(where + ": transition must be zero or a positive number of seconds");
+            }
+            return Math.max(1L, Math.round(seconds * 20.0));
+        }
+        if (value instanceof CharSequence text) {
+            String trimmed = text.toString().trim();
+            if (trimmed.equalsIgnoreCase("instant")) {
+                return 1L;
+            }
+            try {
+                long ticks = DurationParser.parseTicks(trimmed);
+                if (ticks <= 0L) {
+                    throw error(where + ": transition must be longer than zero; use \"instant\" for an instant change");
+                }
+                return ticks;
+            } catch (IllegalArgumentException exception) {
+                throw error(where + ": " + exception.getMessage());
+            }
+        }
+        throw error(where + ": transition must be a number of seconds or a string like \"30s\"");
     }
 
     private static RhinoException error(String message) {
@@ -561,19 +842,21 @@ public final class ScriptManager {
         return throwable;
     }
 
-    private record Options(long duration, int priority) {
+    private record Options(long duration, int priority, @Nullable String id, long transitionTicks) {
     }
 
     private static final class ScriptFile {
         final String fileName;
         final Scriptable scope;
+        final boolean dryRun;
         final String loadSource;
         String currentSource;
         int counter;
 
-        ScriptFile(String fileName, Scriptable scope) {
+        ScriptFile(String fileName, Scriptable scope, boolean dryRun) {
             this.fileName = fileName;
             this.scope = scope;
+            this.dryRun = dryRun;
             this.loadSource = "script:" + fileName + "#load";
             this.currentSource = this.loadSource;
         }

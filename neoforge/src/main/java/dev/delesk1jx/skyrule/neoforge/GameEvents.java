@@ -4,17 +4,28 @@ import dev.delesk1jx.skyrule.Skyrule;
 import dev.delesk1jx.skyrule.SkyruleCommands;
 import dev.delesk1jx.skyrule.SkyruleReloadListener;
 import dev.delesk1jx.skyrule.SkyruleRuntime;
+import dev.delesk1jx.skyrule.core.Bosses;
 import dev.delesk1jx.skyrule.core.GameEvent;
 import dev.delesk1jx.skyrule.core.WeatherEngine;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.neoforged.bus.api.EventPriority;
 import net.neoforged.bus.api.SubscribeEvent;
 import net.neoforged.neoforge.event.AddReloadListenerEvent;
 import net.neoforged.neoforge.event.RegisterCommandsEvent;
+import net.neoforged.neoforge.event.entity.EntityJoinLevelEvent;
 import net.neoforged.neoforge.event.entity.living.LivingDeathEvent;
 import net.neoforged.neoforge.event.entity.player.AdvancementEvent;
 import net.neoforged.neoforge.event.entity.player.CanPlayerSleepEvent;
 import net.neoforged.neoforge.event.entity.player.PlayerEvent;
+import net.neoforged.neoforge.event.entity.player.PlayerInteractEvent;
+import net.neoforged.neoforge.event.level.BlockEvent;
 import net.neoforged.neoforge.event.server.ServerAboutToStartEvent;
 import net.neoforged.neoforge.event.server.ServerStartingEvent;
 import net.neoforged.neoforge.event.server.ServerStoppedEvent;
@@ -71,9 +82,61 @@ public final class GameEvents {
 
     @SubscribeEvent
     public static void onDeath(LivingDeathEvent event) {
-        if (event.getEntity() instanceof ServerPlayer player) {
-            SkyruleRuntime.dispatch(GameEvent.of(GameEvent.Type.DEATH, player, "", event.getSource().getMsgId()));
+        LivingEntity entity = event.getEntity();
+        ResourceLocation dimension = entity.level().dimension().location();
+        ServerPlayer killer = event.getSource().getEntity() instanceof ServerPlayer player ? player : null;
+        if (entity instanceof ServerPlayer victim) {
+            SkyruleRuntime.dispatch(GameEvent.of(GameEvent.Type.DEATH, victim, "", event.getSource().getMsgId()));
+            if (killer != null && killer != victim) {
+                SkyruleRuntime.dispatch(GameEvent.kill(GameEvent.Type.PLAYER_KILL, killer, dimension,
+                        victim.getScoreboardName(), event.getSource().getMsgId()));
+            }
+            return;
         }
+        String victimId = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+        if (Bosses.isBoss(victimId)) {
+            SkyruleRuntime.dispatch(GameEvent.kill(GameEvent.Type.BOSS_DEATH, killer, dimension, victimId,
+                    event.getSource().getMsgId()));
+        }
+        if (killer != null) {
+            SkyruleRuntime.dispatch(GameEvent.kill(GameEvent.Type.MOB_KILL, killer, dimension, victimId,
+                    event.getSource().getMsgId()));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onEntityJoin(EntityJoinLevelEvent event) {
+        if (event.loadedFromDisk() || !(event.getLevel() instanceof ServerLevel level)) {
+            return;
+        }
+        Entity entity = event.getEntity();
+        String id = BuiltInRegistries.ENTITY_TYPE.getKey(entity.getType()).toString();
+        if (Bosses.isBoss(id)) {
+            SkyruleRuntime.dispatch(GameEvent.world(GameEvent.Type.BOSS_SPAWN, level.dimension().location(), id, ""));
+        }
+    }
+
+    @SubscribeEvent
+    public static void onBlockBreak(BlockEvent.BreakEvent event) {
+        if (event.isCanceled() || !(event.getLevel() instanceof ServerLevel) || !(event.getPlayer() instanceof ServerPlayer player)) {
+            return;
+        }
+        String blockId = BuiltInRegistries.BLOCK.getKey(event.getState().getBlock()).toString();
+        SkyruleRuntime.dispatch(GameEvent.blockBreak(player, blockId));
+    }
+
+    @SubscribeEvent
+    public static void onItemUse(PlayerInteractEvent.RightClickItem event) {
+        if (!(event.getLevel() instanceof ServerLevel) || !(event.getEntity() instanceof ServerPlayer player)
+                || event.getHand() != InteractionHand.MAIN_HAND) {
+            return;
+        }
+        ItemStack stack = event.getItemStack();
+        if (stack.isEmpty()) {
+            return;
+        }
+        String itemId = BuiltInRegistries.ITEM.getKey(stack.getItem()).toString();
+        SkyruleRuntime.dispatch(GameEvent.itemUse(player, itemId));
     }
 
     @SubscribeEvent

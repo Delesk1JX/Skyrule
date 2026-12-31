@@ -23,9 +23,24 @@ public final class Claim {
     public final long expiresAt;
     public final long sequence;
     public final boolean declarative;
+    @Nullable
+    public final String id;
+    /** Transition time in ticks for this claim's weather; 0 uses the default speed. */
+    public final long transitionTicks;
 
     public Claim(String source, Scope scope, ResourceLocation dimension, @Nullable UUID player, WeatherType weather,
                  int priority, long expiresAt, long sequence, boolean declarative) {
+        this(source, scope, dimension, player, weather, priority, expiresAt, sequence, declarative, null, 0L);
+    }
+
+    public Claim(String source, Scope scope, ResourceLocation dimension, @Nullable UUID player, WeatherType weather,
+                 int priority, long expiresAt, long sequence, boolean declarative, @Nullable String id) {
+        this(source, scope, dimension, player, weather, priority, expiresAt, sequence, declarative, id, 0L);
+    }
+
+    public Claim(String source, Scope scope, ResourceLocation dimension, @Nullable UUID player, WeatherType weather,
+                 int priority, long expiresAt, long sequence, boolean declarative, @Nullable String id,
+                 long transitionTicks) {
         this.source = source;
         this.scope = scope;
         this.dimension = dimension;
@@ -35,6 +50,8 @@ public final class Claim {
         this.expiresAt = expiresAt;
         this.sequence = sequence;
         this.declarative = declarative;
+        this.id = id;
+        this.transitionTicks = Math.max(0L, transitionTicks);
     }
 
     public boolean expired(long now) {
@@ -64,6 +81,12 @@ public final class Claim {
         tag.putLong("expiresAt", this.expiresAt);
         tag.putLong("sequence", this.sequence);
         tag.putBoolean("declarative", this.declarative);
+        if (this.id != null) {
+            tag.putString("id", this.id);
+        }
+        if (this.transitionTicks > 0L) {
+            tag.putLong("transitionTicks", this.transitionTicks);
+        }
         return tag;
     }
 
@@ -93,7 +116,9 @@ public final class Claim {
                 tag.getInt("priority"),
                 tag.getLong("expiresAt"),
                 tag.getLong("sequence"),
-                tag.getBoolean("declarative")
+                tag.getBoolean("declarative"),
+                tag.contains("id") ? tag.getString("id") : null,
+                tag.contains("transitionTicks") ? tag.getLong("transitionTicks") : 0L
         );
     }
 }

@@ -24,8 +24,16 @@
 // WeatherEvents.command("storm", event => {
 //     Weather.set(event.player ? event.player.dimension : "minecraft:overworld", "thunder", {
 //         duration: "3m",
-//         priority: 50
+//         priority: 50,
+//         id: "summer_storm"
 //     });
+// });
+
+// Cancel a named effect and read the current weather.
+// WeatherEvents.command("calm", event => {
+//     console.log("Removed", Weather.cancelById("summer_storm"), "claims");
+//     console.log("Overworld is", Weather.get("minecraft:overworld"));
+//     console.log("Claims:", JSON.stringify(Weather.getClaims("minecraft:overworld")));
 // });
 
 // Every ten minutes, change the overworld weather at random.

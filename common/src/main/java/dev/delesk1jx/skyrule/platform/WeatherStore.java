@@ -1,6 +1,7 @@
 package dev.delesk1jx.skyrule.platform;
 
 import dev.delesk1jx.skyrule.core.Claim;
+import dev.delesk1jx.skyrule.core.SequenceRun;
 import java.util.List;
 
 /**
@@ -8,6 +9,8 @@ import java.util.List;
  */
 public interface WeatherStore {
     List<Claim> claims();
+
+    List<SequenceRun> sequences();
 
     long takeSequence();
 

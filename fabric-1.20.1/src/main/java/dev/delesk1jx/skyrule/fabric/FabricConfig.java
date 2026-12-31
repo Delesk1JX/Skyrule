@@ -46,12 +46,19 @@ public final class FabricConfig {
      */
     public static final class Values {
         public boolean personalWeather = true;
+        public String language = "en_us";
+        public boolean strictReload = false;
         public int commandPermissionLevel = 2;
         public int scriptHandlerInstructionLimit = 5_000_000;
         public int scriptLoadInstructionLimit = 20_000_000;
         public int scriptMaxCallDepth = 256;
 
         void sanitize() {
+            if (this.language == null || !this.language.matches("[A-Za-z0-9_]+")) {
+                this.language = "en_us";
+            } else {
+                this.language = this.language.toLowerCase(java.util.Locale.ROOT);
+            }
             this.commandPermissionLevel = Math.max(0, Math.min(4, this.commandPermissionLevel));
             this.scriptHandlerInstructionLimit = Math.max(0, Math.min(1_000_000_000, this.scriptHandlerInstructionLimit));
             this.scriptLoadInstructionLimit = Math.max(0, Math.min(1_000_000_000, this.scriptLoadInstructionLimit));

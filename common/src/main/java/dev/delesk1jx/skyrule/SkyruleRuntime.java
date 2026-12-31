@@ -10,6 +10,7 @@ import dev.delesk1jx.skyrule.core.JsonRules;
 import dev.delesk1jx.skyrule.core.RegisteredRule;
 import dev.delesk1jx.skyrule.core.RuleRegistry;
 import dev.delesk1jx.skyrule.core.WeatherEngine;
+import dev.delesk1jx.skyrule.platform.Platform;
 import dev.delesk1jx.skyrule.script.ScriptManager;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -28,6 +29,7 @@ public final class SkyruleRuntime {
     private static MinecraftServer server;
     private static WeatherEngine engine;
     private static ScriptManager scripts;
+    private static List<String> lastReloadWarnings = List.of();
 
     private SkyruleRuntime() {
     }
@@ -39,6 +41,7 @@ public final class SkyruleRuntime {
         server = minecraftServer;
         engine = null;
         scripts = new ScriptManager(minecraftServer);
+        lastReloadWarnings = List.of();
     }
 
     /**
@@ -52,6 +55,12 @@ public final class SkyruleRuntime {
         // The first data pack load happens before the engine and the worlds exist. Read the rules now
         // instead. Later /reload calls arrive through the resource reload listener.
         reloadRules(server.getResourceManager());
+        engine.dispatch(GameEvent.serverStart());
+    }
+
+    /** Warnings from a reload that strict mode refused to apply. */
+    public static List<String> lastReloadWarnings() {
+        return lastReloadWarnings;
     }
 
     public static void stop() {
@@ -96,6 +105,7 @@ public final class SkyruleRuntime {
         }
 
         RuleRegistry staged = new RuleRegistry();
+        boolean failed = false;
         FileToIdConverter converter = FileToIdConverter.json(RULES_DIRECTORY);
         Map<ResourceLocation, Resource> resources = converter.listMatchingResources(resourceManager);
         List<Map.Entry<ResourceLocation, Resource>> entries = new ArrayList<>(resources.entrySet());
@@ -120,13 +130,27 @@ public final class SkyruleRuntime {
                     staged.addWarning("Rule " + ruleId + ": " + warning);
                 }
             } catch (JsonParseException exception) {
+                failed = true;
                 staged.addWarning("Rule " + ruleId + ": " + exception.getMessage());
             } catch (Exception exception) {
+                failed = true;
                 staged.addWarning("Rule " + ruleId + " could not be read: " + exception.getMessage());
             }
         }
 
-        currentScripts.reload(staged);
+        if (!currentScripts.reload(staged)) {
+            failed = true;
+        }
+        if (failed && Platform.get().strictReload()) {
+            currentScripts.discardDeferred();
+            lastReloadWarnings = List.copyOf(staged.warnings());
+            for (String warning : lastReloadWarnings) {
+                Skyrule.LOGGER.warn("[Skyrule] Reload rejected by strict mode, keeping previous rules: {}", warning);
+            }
+            return;
+        }
+        currentScripts.applyDeferred();
+        lastReloadWarnings = List.of();
         engine.applyRules(staged);
         logSummary(staged);
     }

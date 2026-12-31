@@ -11,7 +11,7 @@ import net.minecraft.world.level.biome.Biome;
 import org.jetbrains.annotations.Nullable;
 
 public final class Conditions {
-    public static final Conditions NONE = new Conditions(Set.of(), null, false, Set.of(), -1, -1, -1, null, 1.0);
+    public static final Conditions NONE = new Conditions(Set.of(), null, false, Set.of(), -1, -1, -1, null, null, 1.0);
 
     public final Set<ResourceLocation> dimensions;
     @Nullable
@@ -23,10 +23,13 @@ public final class Conditions {
     public final int permission;
     @Nullable
     public final String tag;
+    @Nullable
+    public final Region region;
     public final double chance;
 
     public Conditions(Set<ResourceLocation> dimensions, @Nullable ResourceLocation biome, boolean biomeTag,
-                      Set<WeatherType> weather, int timeMin, int timeMax, int permission, @Nullable String tag, double chance) {
+                      Set<WeatherType> weather, int timeMin, int timeMax, int permission, @Nullable String tag,
+                      @Nullable Region region, double chance) {
         this.dimensions = dimensions;
         this.biome = biome;
         this.biomeTag = biomeTag;
@@ -35,7 +38,13 @@ public final class Conditions {
         this.timeMax = timeMax;
         this.permission = permission;
         this.tag = tag;
+        this.region = region;
         this.chance = chance;
+    }
+
+    /** True when the condition needs a player and can never pass for a playerless event. */
+    public boolean needsPlayer() {
+        return this.biome != null || this.permission >= 0 || this.tag != null || this.region != null;
     }
 
     @Nullable
@@ -69,7 +78,10 @@ public final class Conditions {
             if (this.tag != null && !event.player.getTags().contains(this.tag)) {
                 return false;
             }
-        } else if (this.biome != null || this.permission >= 0 || this.tag != null) {
+            if (this.region != null && !this.region.contains(event.player.getX(), event.player.getY(), event.player.getZ())) {
+                return false;
+            }
+        } else if (this.needsPlayer()) {
             return false;
         }
 

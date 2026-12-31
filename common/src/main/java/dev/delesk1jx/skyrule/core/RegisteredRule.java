@@ -1,6 +1,8 @@
 package dev.delesk1jx.skyrule.core;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import org.jetbrains.annotations.Nullable;
 
 public final class RegisteredRule {
@@ -16,22 +18,30 @@ public final class RegisteredRule {
     public final int intervalTicks;
     public final Conditions conditions;
     public final long cooldownTicks;
+    public final CooldownScope cooldownScope;
     public final Runner runner;
     @Nullable
     public final List<RuleAction> actions;
 
-    private long lastFiredAt = -1L;
+    private final Map<String, Long> lastFiredAt = new HashMap<>();
     private int errors;
     private boolean disabled;
 
     public RegisteredRule(String source, GameEvent.Type trigger, @Nullable String filter, int intervalTicks,
                           Conditions conditions, long cooldownTicks, Runner runner, @Nullable List<RuleAction> actions) {
+        this(source, trigger, filter, intervalTicks, conditions, cooldownTicks, CooldownScope.GLOBAL, runner, actions);
+    }
+
+    public RegisteredRule(String source, GameEvent.Type trigger, @Nullable String filter, int intervalTicks,
+                          Conditions conditions, long cooldownTicks, CooldownScope cooldownScope, Runner runner,
+                          @Nullable List<RuleAction> actions) {
         this.source = source;
         this.trigger = trigger;
         this.filter = filter;
         this.intervalTicks = intervalTicks;
         this.conditions = conditions;
         this.cooldownTicks = cooldownTicks;
+        this.cooldownScope = cooldownScope == null ? CooldownScope.GLOBAL : cooldownScope;
         this.runner = runner;
         this.actions = actions;
     }
@@ -53,14 +63,25 @@ public final class RegisteredRule {
         return this.filter == null || this.filter.equals(event.id);
     }
 
-    public boolean cooldownElapsed(long gameTime) {
+    public boolean cooldownElapsed(long gameTime, GameEvent event) {
         if (this.cooldownTicks <= 0L) {
             return true;
         }
-        return this.lastFiredAt < 0L || gameTime - this.lastFiredAt >= this.cooldownTicks;
+        Long last = this.lastFiredAt.get(this.cooldownKey(event));
+        return last == null || gameTime - last >= this.cooldownTicks;
     }
 
-    public void markFired(long gameTime) {
-        this.lastFiredAt = gameTime;
+    public void markFired(long gameTime, GameEvent event) {
+        if (this.cooldownTicks > 0L) {
+            this.lastFiredAt.put(this.cooldownKey(event), gameTime);
+        }
+    }
+
+    private String cooldownKey(GameEvent event) {
+        return switch (this.cooldownScope) {
+            case GLOBAL -> "";
+            case PLAYER -> event.player != null ? event.player.getUUID().toString() : "";
+            case DIMENSION -> event.dimension.toString();
+        };
     }
 }

@@ -16,12 +16,18 @@ interface SkyrulePlayer {
 
 interface SkyruleEvent {
     readonly type: string;
+    readonly dimension: string;
     readonly id: string;
     readonly from: string;
     readonly to: string;
-    /** Damage type id for deaths and kills, empty otherwise. */
+    /** Damage type id for deaths, boss deaths and kills, empty otherwise. */
     readonly source: string;
     readonly player: SkyrulePlayer | null;
+}
+
+interface SkyruleLightningOptions {
+    /** False makes the bolt visual only. Default true. */
+    damage?: boolean;
 }
 
 interface SkyruleWeatherOptions {
@@ -70,6 +76,10 @@ interface SkyruleWeatherApi {
     cancelBySource(source: string): number;
     /** Cancels claims with the given options.id. Returns how many were removed. */
     cancelById(id: string): number;
+    /** Strikes lightning at an online player. */
+    lightning(player: SkyrulePlayer | string, options?: SkyruleLightningOptions): void;
+    /** Strikes lightning at fixed coordinates in a dimension. */
+    lightningAt(dimension: string, x: number, y: number, z: number, options?: SkyruleLightningOptions): void;
 }
 
 interface SkyrulePlayerEvents {
@@ -81,11 +91,44 @@ interface SkyrulePlayerEvents {
     sleep(handler: (event: SkyruleEvent) => void): void;
     dimensionChange(handler: (event: SkyruleEvent) => void): void;
     biomeChange(handler: (event: SkyruleEvent) => void): void;
+    blockBreak(handler: (event: SkyruleEvent) => void): void;
+    blockBreak(blockId: string, handler: (event: SkyruleEvent) => void): void;
+    itemUse(handler: (event: SkyruleEvent) => void): void;
+    itemUse(itemId: string, handler: (event: SkyruleEvent) => void): void;
+}
+
+interface SkyruleMobEvents {
+    bossSpawn(handler: (event: SkyruleEvent) => void): void;
+    bossSpawn(entityTypeId: string, handler: (event: SkyruleEvent) => void): void;
+    bossDeath(handler: (event: SkyruleEvent) => void): void;
+    bossDeath(entityTypeId: string, handler: (event: SkyruleEvent) => void): void;
+    playerKill(handler: (event: SkyruleEvent) => void): void;
+    playerKill(victimName: string, handler: (event: SkyruleEvent) => void): void;
+    mobKill(handler: (event: SkyruleEvent) => void): void;
+    mobKill(entityTypeId: string, handler: (event: SkyruleEvent) => void): void;
+}
+
+interface SkyruleWorldEvents {
+    sunrise(handler: (event: SkyruleEvent) => void): void;
+    sunset(handler: (event: SkyruleEvent) => void): void;
+    fullMoon(handler: (event: SkyruleEvent) => void): void;
+    serverStart(handler: (event: SkyruleEvent) => void): void;
 }
 
 interface SkyruleWeatherEvents {
     interval(duration: string | number, handler: (event: SkyruleEvent) => void): void;
     command(id: string, handler: (event: SkyruleEvent) => void): void;
+    weatherStart(handler: (event: SkyruleEvent) => void): void;
+    weatherStart(weather: "rain" | "thunder", handler: (event: SkyruleEvent) => void): void;
+    weatherEnd(handler: (event: SkyruleEvent) => void): void;
+    weatherEnd(weather: "rain" | "thunder", handler: (event: SkyruleEvent) => void): void;
+}
+
+interface SkyruleServer {
+    /** Runs a command from the server source. Requires allowRuleCommands = true. */
+    command(command: string): void;
+    /** Runs a command as the given player. Requires allowRuleCommands = true. */
+    commandAs(player: SkyrulePlayer | string, command: string): void;
 }
 
 interface SkyruleConsole {
@@ -97,5 +140,8 @@ interface SkyruleConsole {
 
 declare const Weather: SkyruleWeatherApi;
 declare const PlayerEvents: SkyrulePlayerEvents;
+declare const MobEvents: SkyruleMobEvents;
+declare const WorldEvents: SkyruleWorldEvents;
 declare const WeatherEvents: SkyruleWeatherEvents;
+declare const Server: SkyruleServer;
 declare const console: SkyruleConsole;

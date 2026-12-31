@@ -19,6 +19,7 @@
 | `weather_start_message` | Broadcasts "Rain begins." when rain starts |
 | `boss_spawn_rain` | Starts two minutes of rain when a Wither spawns |
 | `zombie_kill_message` | Has a 25% chance to tell the killer "One less zombie." |
+| `zombie_kill_lightning` | Has a 25% chance (30 second per-player cooldown) to flash harmless lightning on the killer and say "Thunder answers." |
 
 To use it:
 
@@ -42,7 +43,7 @@ fit your world.
   at the top of a rule, or map `**/skyrule/rules/*.json` to it in VS Code with
   `json.schemas`. Skyrule ignores the `$schema` field.
 - Scripts: `skyrule-api.d.ts` declares the global `Weather`, `PlayerEvents`,
-  `WeatherEvents` and `console` objects for editors and TypeScript checks.
+  `MobEvents`, `WorldEvents`, `WeatherEvents`, `Server` and `console` objects for editors and TypeScript checks.
 
 See [the JSON rules guide](../json-rules.md) and [the scripts guide](../scripts.md)
 for the full reference.

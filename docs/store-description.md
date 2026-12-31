@@ -13,11 +13,12 @@ Skyrule gives modpacks and servers control over the weather. Keep a dimension cl
 - **Default weather.** Set the sky a dimension starts with. Without a default, the vanilla weather cycle runs as before.
 - **Timed weather.** Change the weather for a set time. When the timer ends, the previous weather or the vanilla cycle takes over. A rule can set its own fade time for rain and thunder.
 - **Weather sequences.** Run a chain of weather steps such as rain, then thunder, then clear. Sequences can loop or shuffle, survive restarts, and are shown in the forecast.
-- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, boss spawns and deaths, player and mob kills, block breaking, item use, sunrise, sunset, full moon, weather changes, server start, intervals, or a command. Narrow them with dimension, biome, time, weather, permissions, scoreboard tags, a spherical region, chance, and cooldown (global, per player, or per dimension).
+- **Actions.** Change the weather, start a sequence, cancel weather, send a message, strike lightning (with a visual-only option), and run server commands. Rule commands are off by default and can be enabled in the server config.
+- **Events and conditions.** Trigger rules on advancements, deaths, respawns, joins, sleep, dimension changes, biome changes, boss spawns and deaths, player and mob kills, block breaking, item use, sunrise, sunset, full moon, weather changes, server start, intervals, or a command. Every trigger works in both JSON rules and scripts. Narrow them with dimension, biome, time, weather, permissions, scoreboard tags, a spherical region, chance, and cooldown (global, per player, or per dimension). Cooldowns survive restarts.
 - **Priorities.** Several rules can ask for different weather at once. The highest priority wins; when it expires, the next one takes over.
 - **Personal weather.** A player rule changes only what that player sees and hears. The server weather stays the same.
 - **Forecast and diagnostics.** `/skyrule forecast` shows planned weather changes, `/skyrule explain` shows why a player or dimension has its current weather, and `/skyrule validate` checks rules and scripts without applying them.
-- **Commands in English or Russian.** Server-side command messages switch between `en_us` and `ru_ru` in the config; strict reload keeps the old rules when a reload has errors.
+- **Commands in English or Russian.** Server-side command messages switch between `en_us` and `ru_ru` in the config; strict reload keeps the old rules when a reload has errors; cooldowns and running sequences survive restarts.
 - **No blocks, items, or GUI.** Rules live in datapacks and config files; operators get commands. The mod works on a server without installing it on clients.
 
 ## Rules

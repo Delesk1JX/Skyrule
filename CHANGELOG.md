@@ -2,6 +2,25 @@
 
 All notable changes to Skyrule are listed here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.3.0] - 2027-01-01
+
+### Added
+
+- Script event API for every JSON trigger: `PlayerEvents.blockBreak` and `PlayerEvents.itemUse`, `MobEvents` (`bossSpawn`, `bossDeath`, `playerKill`, `mobKill`), `WorldEvents` (`sunrise`, `sunset`, `fullMoon`, `serverStart`) and `WeatherEvents.weatherStart` and `WeatherEvents.weatherEnd`.
+- Script event objects now include `dimension`.
+- `command` JSON action: runs a server command from the server source at permission level 2, or as the event player with `as_player: true`. Off by default and gated by the new `allowRuleCommands` server config option.
+- `lightning` JSON action: strikes lightning at the event player or at fixed `x`, `y`, `z` coordinates, with `damage: false` for a visual-only bolt.
+- Script actions `Server.command`, `Server.commandAs`, `Weather.lightning` and `Weather.lightningAt`.
+- Rule cooldowns are saved with the world and survive restarts and reloads for the same rule source. Cooldowns of rules removed from the data pack are cleared on the next reload.
+- Example rule for the lightning action in the example datapack.
+- Tests for command and lightning actions and for cooldown save and restore.
+
+### Changed
+
+- `/skyrule validate` and rule loading warn when a command action is present while `allowRuleCommands` is off.
+- Loader warnings for a `lightning` action without coordinates on a playerless trigger, and for `as_player: true` on a playerless trigger.
+- JSON Schema, TypeScript declarations, README, store description and documentation updated for the new events, actions and persisted cooldowns.
+
 ## [0.2.0] - 2026-12-31
 
 ### Added
@@ -69,6 +88,7 @@ All notable changes to Skyrule are listed here. The format follows [Keep a Chang
 - Server config for personal weather, command permission level and script limits on all loaders.
 - Server-side mod with no blocks, items or GUI.
 
+[0.3.0]: https://github.com/Delesk1JX/Skyrule/releases/tag/v0.3.0
 [0.2.0]: https://github.com/Delesk1JX/Skyrule/releases/tag/v0.2.0
 [0.1.1]: https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.1
 [0.1.0]: https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0

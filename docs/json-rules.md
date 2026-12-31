@@ -111,7 +111,7 @@ All fields in `conditions` are optional and combine with AND.
 
 `biome`, `permission`, `tag` and `region` need a player event. They also fail when a `command` trigger runs without a player. Triggers without a player reject player-scoped actions and warn about these conditions.
 
-`weather` uses the dimension's current state: the winning Skyrule claim if there is one, otherwise the server's rain and thunder flags. A cooldown is kept in memory and starts counting when the rule fires; it resets on restart and on rule reload. `cooldown_scope: "player"` remembers one cooldown per player (or one shared state when the event has no player); `"dimension"` remembers one per event dimension. `cooldown_scope` needs `cooldown`.
+`weather` uses the dimension's current state: the winning Skyrule claim if there is one, otherwise the server's rain and thunder flags. A cooldown starts counting when the rule fires and is saved with the world, so it survives restarts and reloads for a rule with the same id. While the server is stopped the cooldown does not advance, because it uses game time. Removing a rule from the data pack clears its saved cooldowns on the next reload. `cooldown_scope: "player"` remembers one cooldown per player (or one shared state when the event has no player); `"dimension"` remembers one per event dimension. `cooldown_scope` needs `cooldown`.
 
 Example:
 
@@ -201,6 +201,36 @@ Only allowed under `"trigger": "load"`. Both fields are required. The default is
 ```
 
 Sends plain text to the event player, or to every player in the event dimension when there is no player. No commands and no formatting codes are interpreted.
+
+### `command`
+
+```json
+{"type": "command", "command": "say The storm has come.", "as_player": false}
+```
+
+Runs a server command and ignores its result. Commands are off by default: set `allowRuleCommands = true` in the server config. While the option is off, command actions are skipped and the loader adds a warning to the rule. A leading `/` is optional.
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `command` | required | Command text without or with a leading `/`, up to 16000 characters |
+| `as_player` | `false` | `false` runs from the server source at permission level 2 in the event dimension, so operator commands work even when the rule was triggered by a non-operator. `true` runs from the event player's own command source; it needs a player and is skipped when there is none |
+
+Do not use `as_player: true` with a trigger that has no player (`tick`, `boss_spawn`, `sunrise`, `sunset`, `full_moon`, `weather_start`, `weather_end`, `server_start`). The loader warns about such rules. On a `command` rule, `as_player: true` only works when `/skyrule trigger <id> <player>` is run with a player.
+
+### `lightning`
+
+```json
+{"type": "lightning", "x": 100.5, "y": 64, "z": -20.5, "damage": false}
+```
+
+Strikes lightning in the event dimension.
+
+| Field | Default | Notes |
+| --- | --- | --- |
+| `x`, `y`, `z` | event player position | All three or none. Coordinates must be finite numbers between -30,000,000 and 30,000,000 |
+| `damage` | `true` | `false` makes the bolt visual only: no damage, fire or mob transformations |
+
+Without coordinates the bolt hits the event player. If a trigger has no player and the action has no coordinates, the loader warns about it and the action does nothing when the rule fires. On a `command` rule without coordinates, a player has to be passed to `/skyrule trigger` for the bolt to have a target.
 
 ## Full examples
 

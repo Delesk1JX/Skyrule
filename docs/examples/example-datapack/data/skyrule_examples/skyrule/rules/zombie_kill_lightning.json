@@ -1,0 +1,21 @@
+{
+  "trigger": {
+    "type": "mob_kill",
+    "id": "minecraft:zombie"
+  },
+  "conditions": {
+    "chance": 0.25,
+    "cooldown": "30s",
+    "cooldown_scope": "player"
+  },
+  "actions": [
+    {
+      "type": "message",
+      "text": "Thunder answers."
+    },
+    {
+      "type": "lightning",
+      "damage": false
+    }
+  ]
+}

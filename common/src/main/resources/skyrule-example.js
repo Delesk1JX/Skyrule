@@ -42,3 +42,18 @@
 //     const weather = roll < 0.5 ? "clear" : roll < 0.85 ? "rain" : "thunder";
 //     Weather.set("minecraft:overworld", weather, { duration: "5m", priority: 5 });
 // });
+
+// A harmless lightning flash at whoever kills a zombie.
+// MobEvents.mobKill("minecraft:zombie", event => {
+//     Weather.lightning(event.player, { damage: false });
+// });
+
+// Server commands need allowRuleCommands = true in the server config.
+// WeatherEvents.command("announce_storm", event => {
+//     Server.command("say A storm is coming.");
+// });
+
+// When the sun rises, clear the overworld for one minute.
+// WorldEvents.sunrise(event => {
+//     Weather.set("minecraft:overworld", "clear", { duration: "1m", priority: 15 });
+// });

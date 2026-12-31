@@ -186,7 +186,9 @@
         {"$ref": "#/$defs/defaultAction"},
         {"$ref": "#/$defs/cancelAction"},
         {"$ref": "#/$defs/messageAction"},
-        {"$ref": "#/$defs/sequenceAction"}
+        {"$ref": "#/$defs/sequenceAction"},
+        {"$ref": "#/$defs/commandAction"},
+        {"$ref": "#/$defs/lightningAction"}
       ]
     },
     "weatherAction": {
@@ -257,6 +259,41 @@
             }
           }
         }
+      }
+    },
+    "commandAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type", "command"],
+      "description": "Runs a server command. Requires allowRuleCommands = true in the server config.",
+      "properties": {
+        "type": {"const": "command"},
+        "command": {"type": "string", "minLength": 1, "maxLength": 16000},
+        "as_player": {
+          "type": "boolean",
+          "description": "Run as the event player instead of the server source. Default false."
+        }
+      }
+    },
+    "lightningAction": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["type"],
+      "description": "Strikes lightning at the event player or at fixed coordinates. Without coordinates it does nothing for triggers without a player.",
+      "properties": {
+        "type": {"const": "lightning"},
+        "x": {"type": "number", "minimum": -30000000, "maximum": 30000000},
+        "y": {"type": "number", "minimum": -30000000, "maximum": 30000000},
+        "z": {"type": "number", "minimum": -30000000, "maximum": 30000000},
+        "damage": {
+          "type": "boolean",
+          "description": "False makes the bolt visual only. Default true."
+        }
+      },
+      "dependentRequired": {
+        "x": ["y", "z"],
+        "y": ["x", "z"],
+        "z": ["x", "y"]
       }
     }
   }

@@ -4,7 +4,7 @@
 
 # Skyrule
 
-<img src="https://img.shields.io/badge/Minecraft-1.21.1%20first-62B47A?style=for-the-badge" alt="Minecraft 1.21.1 first"/> <img src="https://img.shields.io/badge/Loaders-NeoForge%20first%20%C2%B7%20Fabric%20%C2%B7%20Forge-DF8A3A?style=for-the-badge" alt="NeoForge first, Fabric and Forge planned"/> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>
+<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 and 26.1.2"/> <img src="https://img.shields.io/badge/Loaders-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric and NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/Release-v0.1.0-2F80ED?style=for-the-badge" alt="Release v0.1.0"/></a> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>
 
 <img src="https://img.shields.io/badge/English-3F3D42?style=for-the-badge" alt="English"/> <a href="README.ru.md"><img src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-98938F?style=for-the-badge" alt="Русский"/></a>
 
@@ -14,7 +14,7 @@
 
 </div>
 
-> **Status: early development.** There are no release files yet. All six builds for 1.21.1, 1.20.1 and 26.1.2 (NeoForge, Fabric and Forge) have been checked in a dev client and on a server. On 26.1.2 weather is server-wide, see below.
+> **Release 0.1.0 is out.** Download the jar for your Minecraft version and loader from [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0). All six builds have been checked in a dev client and on a server. On 26.1.2 weather is server-wide, see below.
 
 ## What it does
 

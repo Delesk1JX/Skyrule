@@ -4,7 +4,7 @@
 
 # Skyrule
 
-<img src="https://img.shields.io/badge/Minecraft-1.21.1%20%D0%BF%D0%B5%D1%80%D0%B2%D1%8B%D0%BC-62B47A?style=for-the-badge" alt="Сначала Minecraft 1.21.1"/> <img src="https://img.shields.io/badge/%D0%9B%D0%BE%D0%B0%D0%B4%D0%B5%D1%80%D1%8B-NeoForge%20%D0%BF%D0%B5%D1%80%D0%B2%D1%8B%D0%BC%20%C2%B7%20Fabric%20%C2%B7%20Forge-DF8A3A?style=for-the-badge" alt="Сначала NeoForge, потом Fabric и Forge"/> <img src="https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-blue?style=for-the-badge" alt="MIT"/>
+<img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 и 26.1.2"/> <img src="https://img.shields.io/badge/%D0%9B%D0%BE%D0%B0%D0%B4%D0%B5%D1%80%D1%8B-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric и NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0"><img src="https://img.shields.io/badge/Release-v0.1.0-2F80ED?style=for-the-badge" alt="Релиз v0.1.0"/></a> <img src="https://img.shields.io/badge/%D0%9B%D0%B8%D1%86%D0%B5%D0%BD%D0%B7%D0%B8%D1%8F-MIT-blue?style=for-the-badge" alt="MIT"/>
 
 <a href="README.md"><img src="https://img.shields.io/badge/English-98938F?style=for-the-badge" alt="English"/></a> <img src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-3F3D42?style=for-the-badge" alt="Русский"/>
 
@@ -14,7 +14,7 @@
 
 </div>
 
-> **Статус: ранняя разработка.** Файлов релиза пока нет. Все шесть сборок для 1.21.1, 1.20.1 и 26.1.2 (NeoForge, Fabric и Forge) проверены в dev-клиенте и на сервере. В 26.1.2 погода общая на сервер — подробности ниже.
+> **Релиз 0.1.0 вышел.** Скачай jar для своей версии Minecraft и лоадера из [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.1.0). Все шесть сборок проверены в dev-клиенте и на сервере. В 26.1.2 погода общая на сервер — подробности ниже.
 
 ## Что делает мод
 

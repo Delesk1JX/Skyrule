@@ -2,13 +2,9 @@
 
 ## Store summaries
 
-Modrinth summary (231 characters, limit is 256):
+Same short summary for CurseForge and Modrinth (82 characters):
 
-> Server-side weather rules for Minecraft. Keep a dimension clear, start a thunderstorm on a death or advancement, or set timed weather with JSON datapack rules or JavaScript. Forge, Fabric and NeoForge for 1.20.1, 1.21.1 and 26.1.2.
-
-CurseForge summary (197 characters):
-
-> Server-side weather rules for Minecraft. Set default or timed weather and trigger changes on advancements, deaths, sleep and more with JSON datapack rules or JavaScript. Forge, Fabric and NeoForge.
+> Set weather rules, trigger storms on events, script the sky in JSON or JavaScript.
 
 ## Description
 

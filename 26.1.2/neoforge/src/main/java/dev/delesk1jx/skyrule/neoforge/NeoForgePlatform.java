@@ -9,10 +9,12 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.permissions.LevelBasedPermissionSet;
 import net.minecraft.server.permissions.Permission;
 import net.minecraft.server.permissions.Permissions;
 import net.minecraft.world.level.Level;
 import net.neoforged.fml.loading.FMLPaths;
+import org.jetbrains.annotations.Nullable;
 
 public final class NeoForgePlatform implements SkyrulePlatform {
     @Override
@@ -126,4 +128,25 @@ public final class NeoForgePlatform implements SkyrulePlatform {
     public int scriptMaxCallDepth() {
         return NeoForgeJsonConfig.values().scriptMaxCallDepth;
     }
+    @Override
+    public boolean allowRuleCommands() {
+        return NeoForgeJsonConfig.values().allowRuleCommands;
+    }
+
+    @Override
+    public boolean runRuleCommand(ServerLevel level, @Nullable ServerPlayer player, String command, boolean asPlayer) {
+        if (asPlayer) {
+            if (player == null) {
+                return false;
+            }
+            level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
+            return true;
+        }
+        CommandSourceStack source = level.getServer().createCommandSourceStack()
+                .withLevel(level)
+                .withPermission(LevelBasedPermissionSet.GAMEMASTER);
+        level.getServer().getCommands().performPrefixedCommand(source, command);
+        return true;
+    }
 }
+

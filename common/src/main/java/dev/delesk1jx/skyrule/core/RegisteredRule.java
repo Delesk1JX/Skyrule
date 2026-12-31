@@ -77,6 +77,17 @@ public final class RegisteredRule {
         }
     }
 
+    public void restoreCooldowns(@Nullable Map<String, Long> saved) {
+        this.lastFiredAt.clear();
+        if (saved != null) {
+            this.lastFiredAt.putAll(saved);
+        }
+    }
+
+    public Map<String, Long> cooldownSnapshot() {
+        return Map.copyOf(this.lastFiredAt);
+    }
+
     private String cooldownKey(GameEvent event) {
         return switch (this.cooldownScope) {
             case GLOBAL -> "";

@@ -5,6 +5,7 @@ import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
 import dev.delesk1jx.skyrule.core.JsonRules;
+import dev.delesk1jx.skyrule.platform.Platform;
 import dev.delesk1jx.skyrule.script.ScriptManager;
 import java.io.Reader;
 import java.util.ArrayList;
@@ -50,6 +51,10 @@ public final class SkyruleValidator {
                     defaultCount += result.defaults().size();
                     for (String warning : result.warnings()) {
                         warnings.add("Rule " + ruleId + ": " + warning);
+                    }
+                    if (SkyruleRuntime.hasCommandAction(result.rules()) && !Platform.get().allowRuleCommands()) {
+                        warnings.add("Rule " + ruleId
+                                + ": command actions are disabled by allowRuleCommands in the server config");
                     }
                 } catch (JsonParseException exception) {
                     errors.add("Rule " + ruleId + ": " + exception.getMessage());

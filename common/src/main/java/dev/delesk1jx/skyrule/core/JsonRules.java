@@ -78,6 +78,7 @@ public final class JsonRules {
         }
 
         boolean triggerWithoutPlayer = triggerHasNoPlayer(trigger.type);
+        List<String> warnings = new ArrayList<>();
         for (RuleAction action : actions) {
             if (action.kind == RuleAction.Kind.DEFAULT) {
                 throw error("\"default\" actions are only allowed with the load trigger");
@@ -85,9 +86,16 @@ public final class JsonRules {
             if (triggerWithoutPlayer && action.scope == Scope.PLAYER && action.kind != RuleAction.Kind.MESSAGE) {
                 throw error("player-scoped actions need a player event; the " + trigger.type.id + " trigger has none");
             }
+            if (action.kind == RuleAction.Kind.LIGHTNING && !action.hasPosition() && triggerWithoutPlayer) {
+                warnings.add("the lightning action needs \"x\", \"y\" and \"z\" because the " + trigger.type.id
+                        + " trigger has no player");
+            }
+            if (action.kind == RuleAction.Kind.COMMAND && action.asPlayer && triggerWithoutPlayer) {
+                warnings.add("a command action with \"as_player\": true needs a player event and will be skipped for the "
+                        + trigger.type.id + " trigger");
+            }
         }
 
-        List<String> warnings = new ArrayList<>();
         if (trigger.type == TriggerType.TICK && conditions.dimensions.size() > 1) {
             throw error("a tick rule can only use one dimension in \"conditions.dimension\"; put the rest in the actions");
         }
@@ -490,8 +498,54 @@ public final class JsonRules {
             case "cancel" -> parseCancelAction(object);
             case "message" -> parseMessageAction(object);
             case "sequence" -> parseSequenceAction(object);
+            case "command" -> parseCommandAction(object);
+            case "lightning" -> parseLightningAction(object);
             default -> throw error("unknown action type \"" + type + "\"");
         };
+    }
+
+    private static RuleAction parseCommandAction(JsonObject object) {
+        checkKeys(object, "command action", Set.of("type", "command", "as_player"));
+        String command = requiredString(object, "command", "command action").trim();
+        while (command.startsWith("/")) {
+            command = command.substring(1).trim();
+        }
+        if (command.isEmpty()) {
+            throw error("command action needs a non-empty \"command\"");
+        }
+        if (command.length() > 16000) {
+            throw error("command action \"command\" is too long");
+        }
+        boolean asPlayer = optionalBoolean(object, "as_player", "command action", false);
+        return RuleAction.command(command, asPlayer);
+    }
+
+    private static RuleAction parseLightningAction(JsonObject object) {
+        checkKeys(object, "lightning action", Set.of("type", "x", "y", "z", "damage"));
+        boolean hasX = object.has("x");
+        boolean hasY = object.has("y");
+        boolean hasZ = object.has("z");
+        if (hasX != hasY || hasY != hasZ) {
+            throw error("lightning action needs all three of \"x\", \"y\" and \"z\", or none of them");
+        }
+        Double x = null;
+        Double y = null;
+        Double z = null;
+        if (hasX) {
+            x = coordinate(object.get("x"), "lightning action.x");
+            y = coordinate(object.get("y"), "lightning action.y");
+            z = coordinate(object.get("z"), "lightning action.z");
+        }
+        boolean damage = optionalBoolean(object, "damage", "lightning action", true);
+        return RuleAction.lightning(x, y, z, damage);
+    }
+
+    private static double coordinate(JsonElement element, String field) {
+        double value = asDouble(element, field);
+        if (!Double.isFinite(value) || Math.abs(value) > 30_000_000.0) {
+            throw error(field + " must be a finite coordinate between -30000000 and 30000000");
+        }
+        return value;
     }
 
     private static RuleAction parseWeatherAction(JsonObject object) {

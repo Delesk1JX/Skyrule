@@ -8,6 +8,7 @@ import dev.delesk1jx.skyrule.core.DefaultSpec;
 import dev.delesk1jx.skyrule.core.GameEvent;
 import dev.delesk1jx.skyrule.core.JsonRules;
 import dev.delesk1jx.skyrule.core.RegisteredRule;
+import dev.delesk1jx.skyrule.core.RuleAction;
 import dev.delesk1jx.skyrule.core.RuleRegistry;
 import dev.delesk1jx.skyrule.core.WeatherEngine;
 import dev.delesk1jx.skyrule.platform.Platform;
@@ -129,6 +130,10 @@ public final class SkyruleRuntime {
                 for (String warning : result.warnings()) {
                     staged.addWarning("Rule " + ruleId + ": " + warning);
                 }
+                if (hasCommandAction(result.rules()) && !Platform.get().allowRuleCommands()) {
+                    staged.addWarning("Rule " + ruleId
+                            + ": command actions are disabled by allowRuleCommands in the server config");
+                }
             } catch (JsonParseException exception) {
                 failed = true;
                 staged.addWarning("Rule " + ruleId + ": " + exception.getMessage());
@@ -153,6 +158,20 @@ public final class SkyruleRuntime {
         lastReloadWarnings = List.of();
         engine.applyRules(staged);
         logSummary(staged);
+    }
+
+    public static boolean hasCommandAction(List<RegisteredRule> rules) {
+        for (RegisteredRule rule : rules) {
+            if (rule.actions == null) {
+                continue;
+            }
+            for (RuleAction action : rule.actions) {
+                if (action.kind == RuleAction.Kind.COMMAND) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     private static void logSummary(RuleRegistry rules) {

@@ -2,7 +2,10 @@ package dev.delesk1jx.skyrule.core;
 
 import dev.delesk1jx.skyrule.platform.Platform;
 import dev.delesk1jx.skyrule.platform.WeatherStore;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.network.chat.Component;
@@ -12,6 +15,8 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.level.Level;
 import org.jetbrains.annotations.Nullable;
 
@@ -140,8 +145,56 @@ public final class WeatherEngine {
             this.claims.addClaim(spec.source(), Scope.DIMENSION, spec.dimension(), null, spec.weather(), -1L,
                     Claim.DEFAULT_PRIORITY, true, null, 0L, now);
         }
+        Map<String, Map<String, Long>> storedCooldowns = this.data.cooldowns();
+        Set<String> activeCooldownSources = new HashSet<>();
+        for (RegisteredRule rule : this.registry.rules()) {
+            if (rule.cooldownTicks <= 0L) {
+                continue;
+            }
+            rule.restoreCooldowns(storedCooldowns.get(rule.source));
+            activeCooldownSources.add(rule.source);
+        }
+        storedCooldowns.keySet().removeIf(source -> !activeCooldownSources.contains(source));
         this.data.markDirty();
         this.biomeTracker.reset();
+    }
+
+    public void recordRuleCooldown(RegisteredRule rule) {
+        if (rule.cooldownTicks <= 0L) {
+            return;
+        }
+        this.data.cooldowns().put(rule.source, rule.cooldownSnapshot());
+        this.data.markDirty();
+    }
+
+    public boolean runCommand(@Nullable ServerPlayer player, ResourceLocation dimension, String command, boolean asPlayer) {
+        if (!Platform.get().allowRuleCommands()) {
+            return false;
+        }
+        ServerLevel level;
+        if (asPlayer) {
+            if (player == null) {
+                return false;
+            }
+            level = player.serverLevel();
+        } else {
+            level = this.server.getLevel(dimensionKey(dimension));
+            if (level == null) {
+                level = this.server.overworld();
+            }
+        }
+        return Platform.get().runRuleCommand(level, player, command, asPlayer);
+    }
+
+    public boolean strikeLightning(ResourceLocation dimension, double x, double y, double z, boolean damage) {
+        ServerLevel level = this.server.getLevel(dimensionKey(dimension));
+        if (level == null) {
+            return false;
+        }
+        LightningBolt bolt = new LightningBolt(EntityType.LIGHTNING_BOLT, level);
+        bolt.setPos(x, y, z);
+        bolt.setVisualOnly(!damage);
+        return level.addFreshEntity(bolt);
     }
 
     @Nullable

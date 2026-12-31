@@ -8,6 +8,7 @@ public final class ForgeConfig {
     public static final ForgeConfigSpec.BooleanValue PERSONAL_WEATHER;
     public static final ForgeConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ForgeConfigSpec.BooleanValue STRICT_RELOAD;
+    public static final ForgeConfigSpec.BooleanValue ALLOW_RULE_COMMANDS;
     public static final ForgeConfigSpec.IntValue COMMAND_PERMISSION_LEVEL;
     public static final ForgeConfigSpec.IntValue SCRIPT_HANDLER_INSTRUCTIONS;
     public static final ForgeConfigSpec.IntValue SCRIPT_LOAD_INSTRUCTIONS;
@@ -35,6 +36,9 @@ public final class ForgeConfig {
         STRICT_RELOAD = builder
                 .comment("If true, /skyrule reload keeps the previous rules and defaults when a rule or script has errors.")
                 .define("strictReload", false);
+        ALLOW_RULE_COMMANDS = builder
+                .comment("Allow command actions in JSON rules and Server.command in scripts. Disabled by default.")
+                .define("allowRuleCommands", false);
         builder.pop();
 
         builder.push("scripts");

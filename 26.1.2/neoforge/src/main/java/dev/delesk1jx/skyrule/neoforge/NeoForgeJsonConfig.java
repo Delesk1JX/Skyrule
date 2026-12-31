@@ -42,6 +42,7 @@ public final class NeoForgeJsonConfig {
         public boolean personalWeather = true;
         public String language = "en_us";
         public boolean strictReload = false;
+        public boolean allowRuleCommands = false;
         public int commandPermissionLevel = 2;
         public int scriptHandlerInstructionLimit = 5_000_000;
         public int scriptLoadInstructionLimit = 20_000_000;

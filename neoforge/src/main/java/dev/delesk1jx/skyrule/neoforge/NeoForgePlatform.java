@@ -1,5 +1,9 @@
 package dev.delesk1jx.skyrule.neoforge;
 
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 import dev.delesk1jx.skyrule.platform.SkyrulePlatform;
 import java.nio.file.Path;
 import net.minecraft.world.level.Level;
@@ -107,4 +111,25 @@ public final class NeoForgePlatform implements SkyrulePlatform {
     public int scriptMaxCallDepth() {
         return NeoForgeConfig.SCRIPT_STACK_DEPTH.get();
     }
+    @Override
+    public boolean allowRuleCommands() {
+        return NeoForgeConfig.ALLOW_RULE_COMMANDS.get();
+    }
+
+    @Override
+    public boolean runRuleCommand(ServerLevel level, @Nullable ServerPlayer player, String command, boolean asPlayer) {
+        if (asPlayer) {
+            if (player == null) {
+                return false;
+            }
+            level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
+            return true;
+        }
+        CommandSourceStack source = level.getServer().createCommandSourceStack()
+                .withLevel(level)
+                .withPermission(2);
+        level.getServer().getCommands().performPrefixedCommand(source, command);
+        return true;
+    }
 }
+

@@ -422,19 +422,68 @@ public final class ScriptManager {
                 return engine("Weather.cancelById").cancelClaimsById(id);
             }
         });
+        put(weather, "lightning", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                if (args.length < 1 || args.length > 2) {
+                    throw error("Weather.lightning(player, options?) needs a player and optional options");
+                }
+                ServerPlayer player = playerArg(args, 0, "Weather.lightning");
+                boolean damage = lightningDamage(args, 1, "Weather.lightning");
+                ResourceLocation dimension = player.level().dimension().location();
+                double x = player.getX();
+                double y = player.getY();
+                double z = player.getZ();
+                runOrDefer(script, "Weather.lightning", engine -> engine.strikeLightning(dimension, x, y, z, damage));
+                return Undefined.instance;
+            }
+        });
+        put(weather, "lightningAt", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                if (args.length < 4 || args.length > 5) {
+                    throw error("Weather.lightningAt(dimension, x, y, z, options?) needs a dimension, three coordinates and optional options");
+                }
+                ResourceLocation dimension = dimensionArg(args, 0, "Weather.lightningAt");
+                double x = coordinateArg(args[1], "Weather.lightningAt x");
+                double y = coordinateArg(args[2], "Weather.lightningAt y");
+                double z = coordinateArg(args[3], "Weather.lightningAt z");
+                boolean damage = lightningDamage(args, 4, "Weather.lightningAt");
+                runOrDefer(script, "Weather.lightningAt", engine -> engine.strikeLightning(dimension, x, y, z, damage));
+                return Undefined.instance;
+            }
+        });
         put(scope, "Weather", weather);
 
         Scriptable playerEvents = cx.newObject(scope);
-        addPlayerEvent(playerEvents, "advancement", GameEvent.Type.ADVANCEMENT, script, registry, true);
-        addPlayerEvent(playerEvents, "death", GameEvent.Type.DEATH, script, registry, false);
-        addPlayerEvent(playerEvents, "respawn", GameEvent.Type.RESPAWN, script, registry, false);
-        addPlayerEvent(playerEvents, "join", GameEvent.Type.JOIN, script, registry, false);
-        addPlayerEvent(playerEvents, "sleep", GameEvent.Type.SLEEP, script, registry, false);
-        addPlayerEvent(playerEvents, "dimensionChange", GameEvent.Type.DIMENSION_CHANGE, script, registry, false);
-        addPlayerEvent(playerEvents, "biomeChange", GameEvent.Type.BIOME_CHANGE, script, registry, false);
+        addEvent(playerEvents, "PlayerEvents", "advancement", GameEvent.Type.ADVANCEMENT, FilterKind.RESOURCE_ID, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "death", GameEvent.Type.DEATH, FilterKind.NONE, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "respawn", GameEvent.Type.RESPAWN, FilterKind.NONE, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "join", GameEvent.Type.JOIN, FilterKind.NONE, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "sleep", GameEvent.Type.SLEEP, FilterKind.NONE, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "dimensionChange", GameEvent.Type.DIMENSION_CHANGE, FilterKind.NONE, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "biomeChange", GameEvent.Type.BIOME_CHANGE, FilterKind.NONE, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "blockBreak", GameEvent.Type.BLOCK_BREAK, FilterKind.RESOURCE_ID, script, registry);
+        addEvent(playerEvents, "PlayerEvents", "itemUse", GameEvent.Type.ITEM_USE, FilterKind.RESOURCE_ID, script, registry);
         put(scope, "PlayerEvents", playerEvents);
 
+        Scriptable mobEvents = cx.newObject(scope);
+        addEvent(mobEvents, "MobEvents", "bossSpawn", GameEvent.Type.BOSS_SPAWN, FilterKind.RESOURCE_ID, script, registry);
+        addEvent(mobEvents, "MobEvents", "bossDeath", GameEvent.Type.BOSS_DEATH, FilterKind.RESOURCE_ID, script, registry);
+        addEvent(mobEvents, "MobEvents", "playerKill", GameEvent.Type.PLAYER_KILL, FilterKind.PLAYER_NAME, script, registry);
+        addEvent(mobEvents, "MobEvents", "mobKill", GameEvent.Type.MOB_KILL, FilterKind.RESOURCE_ID, script, registry);
+        put(scope, "MobEvents", mobEvents);
+
+        Scriptable worldEvents = cx.newObject(scope);
+        addEvent(worldEvents, "WorldEvents", "sunrise", GameEvent.Type.SUNRISE, FilterKind.NONE, script, registry);
+        addEvent(worldEvents, "WorldEvents", "sunset", GameEvent.Type.SUNSET, FilterKind.NONE, script, registry);
+        addEvent(worldEvents, "WorldEvents", "fullMoon", GameEvent.Type.FULL_MOON, FilterKind.NONE, script, registry);
+        addEvent(worldEvents, "WorldEvents", "serverStart", GameEvent.Type.SERVER_START, FilterKind.NONE, script, registry);
+        put(scope, "WorldEvents", worldEvents);
+
         Scriptable weatherEvents = cx.newObject(scope);
+        addEvent(weatherEvents, "WeatherEvents", "weatherStart", GameEvent.Type.WEATHER_START, FilterKind.WEATHER, script, registry);
+        addEvent(weatherEvents, "WeatherEvents", "weatherEnd", GameEvent.Type.WEATHER_END, FilterKind.WEATHER, script, registry);
         put(weatherEvents, "interval", (BaseFunction) new BaseFunction() {
             @Override
             public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
@@ -471,33 +520,95 @@ public final class ScriptManager {
         put(console, "warn", consoleFunction(script, "warn"));
         put(console, "error", consoleFunction(script, "error"));
         put(scope, "console", console);
+
+        Scriptable server = cx.newObject(scope);
+        put(server, "command", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                if (args.length != 1) {
+                    throw error("Server.command(command) needs a command string");
+                }
+                String command = commandArg(args[0], "Server.command command");
+                runCommandOrDefer(script, "Server.command", null, false, command);
+                return Undefined.instance;
+            }
+        });
+        put(server, "commandAs", (BaseFunction) new BaseFunction() {
+            @Override
+            public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
+                if (args.length != 2) {
+                    throw error("Server.commandAs(player, command) needs a player and a command string");
+                }
+                ServerPlayer player = playerArg(args, 0, "Server.commandAs");
+                String command = commandArg(args[1], "Server.commandAs command");
+                runCommandOrDefer(script, "Server.commandAs", player, true, command);
+                return Undefined.instance;
+            }
+        });
+        put(scope, "Server", server);
     }
 
-    private void addPlayerEvent(Scriptable target, String name, GameEvent.Type type, ScriptFile script,
-                                RuleRegistry registry, boolean acceptsFilter) {
-        put(target, name, (BaseFunction) new BaseFunction() {
+    private void addEvent(Scriptable target, String objectName, String method, GameEvent.Type type, FilterKind filterKind,
+                          ScriptFile script, RuleRegistry registry) {
+        String where = objectName + "." + method;
+        put(target, method, (BaseFunction) new BaseFunction() {
             @Override
             public Object call(Context cx, Scriptable scope, Scriptable thisObj, Object[] args) {
                 String filter = null;
                 Function function;
                 if (args.length == 1 && args[0] instanceof Function fn) {
                     function = fn;
-                } else if (acceptsFilter && args.length == 2 && args[0] instanceof CharSequence id && args[1] instanceof Function fn) {
-                    ResourceLocation parsed = ResourceIds.tryParse(id.toString());
-                    if (parsed == null) {
-                        throw error("PlayerEvents." + name + " got an invalid advancement id \"" + id + "\"");
-                    }
-                    filter = parsed.toString();
+                } else if (filterKind != FilterKind.NONE && args.length == 2 && args[0] instanceof CharSequence id
+                        && args[1] instanceof Function fn) {
+                    filter = parseEventFilter(id.toString(), filterKind, where);
                     function = fn;
                 } else {
-                    throw error(acceptsFilter
-                            ? "PlayerEvents." + name + " expects (handler) or (advancementId, handler)"
-                            : "PlayerEvents." + name + " expects (handler)");
+                    throw error(filterKind == FilterKind.NONE
+                            ? where + " expects (handler)"
+                            : where + " expects (handler) or (" + filterKind.hint + ", handler)");
                 }
                 addScriptRule(registry, script, type, filter, 0, function);
                 return Undefined.instance;
             }
         });
+    }
+
+    private static String parseEventFilter(String raw, FilterKind kind, String where) {
+        String value = raw.trim();
+        if (kind == FilterKind.RESOURCE_ID) {
+            ResourceLocation parsed = ResourceIds.tryParse(value);
+            if (parsed == null) {
+                throw error(where + " got an invalid id \"" + raw + "\"");
+            }
+            return parsed.toString();
+        }
+        if (kind == FilterKind.PLAYER_NAME) {
+            if (value.isEmpty()) {
+                throw error(where + " got an empty player name");
+            }
+            return value;
+        }
+        if (kind == FilterKind.WEATHER) {
+            WeatherType weather = WeatherType.parse(value);
+            if (weather == null || weather == WeatherType.CLEAR) {
+                throw error(where + " weather must be \"rain\" or \"thunder\"");
+            }
+            return weather.id();
+        }
+        return null;
+    }
+
+    private enum FilterKind {
+        NONE(null),
+        RESOURCE_ID("id"),
+        PLAYER_NAME("playerName"),
+        WEATHER("weather");
+
+        final String hint;
+
+        FilterKind(String hint) {
+            this.hint = hint;
+        }
     }
 
     private void addScriptRule(RuleRegistry registry, ScriptFile script, GameEvent.Type type, @Nullable String filter,
@@ -511,6 +622,7 @@ public final class ScriptManager {
     private void invokeHandler(ScriptFile script, Function function, RegisteredRule rule, GameEvent event) {
         Context cx = this.contextFactory.enterContext();
         String previousSource = script.currentSource;
+        GameEvent previousEvent = script.currentEvent;
         boolean previousLoading = this.loading;
         boolean previousDryRun = this.dryRun;
         this.loading = false;
@@ -520,6 +632,7 @@ public final class ScriptManager {
             ScriptLimit limit = new ScriptLimit(Platform.get().scriptHandlerInstructionLimit());
             cx.putThreadLocal(LIMIT_KEY, limit);
             script.currentSource = rule.source;
+            script.currentEvent = event;
             Scriptable eventObject = this.buildEventObject(cx, script.scope, event);
             function.call(cx, script.scope, script.scope, new Object[]{eventObject});
         } catch (Throwable throwable) {
@@ -530,11 +643,38 @@ public final class ScriptManager {
             rule.noteError();
         } finally {
             script.currentSource = previousSource;
+            script.currentEvent = previousEvent;
             this.loading = previousLoading;
             this.dryRun = previousDryRun;
             cx.removeThreadLocal(LIMIT_KEY);
             Context.exit();
         }
+    }
+
+    private void runCommandOrDefer(ScriptFile script, String where, @Nullable ServerPlayer player, boolean asPlayer,
+                                   String command) {
+        if (script.dryRun) {
+            return;
+        }
+        if (!Platform.get().allowRuleCommands()) {
+            throw error(where + ": command actions are disabled by allowRuleCommands in the server config");
+        }
+        GameEvent event = script.currentEvent;
+        if (this.loading) {
+            this.deferredOps.add(() -> {
+                WeatherEngine current = SkyruleRuntime.engine();
+                if (current == null) {
+                    return;
+                }
+                ResourceLocation dimension = player != null ? player.level().dimension().location()
+                        : event != null ? event.dimension : WeatherEngine.OVERWORLD;
+                current.runCommand(player, dimension, command, asPlayer);
+            });
+            return;
+        }
+        ResourceLocation dimension = player != null ? player.level().dimension().location()
+                : event != null ? event.dimension : WeatherEngine.OVERWORLD;
+        engine(where).runCommand(player, dimension, command, asPlayer);
     }
 
     private void runOrDefer(ScriptFile script, String where, Consumer<WeatherEngine> action) {
@@ -564,6 +704,7 @@ public final class ScriptManager {
         put(object, "from", event.from);
         put(object, "to", event.to);
         put(object, "source", event.detail);
+        put(object, "dimension", event.dimension.toString());
         put(object, "player", event.player == null ? null : this.playerObject(cx, scope, event.player));
         return object;
     }
@@ -685,6 +826,48 @@ public final class ScriptManager {
             }
         }
         return null;
+    }
+
+    private static String commandArg(Object value, String where) {
+        String command = stringArg(value, where).trim();
+        while (command.startsWith("/")) {
+            command = command.substring(1).trim();
+        }
+        if (command.isEmpty()) {
+            throw error(where + " must not be empty");
+        }
+        if (command.length() > 16000) {
+            throw error(where + " is too long");
+        }
+        return command;
+    }
+
+    private static double coordinateArg(Object value, String where) {
+        if (!(value instanceof Number number)) {
+            throw error(where + " must be a number");
+        }
+        double coordinate = number.doubleValue();
+        if (!Double.isFinite(coordinate) || Math.abs(coordinate) > 30_000_000.0) {
+            throw error(where + " must be a finite coordinate between -30000000 and 30000000");
+        }
+        return coordinate;
+    }
+
+    private static boolean lightningDamage(Object[] args, int index, String where) {
+        if (index >= args.length || args[index] == null || args[index] == Undefined.instance) {
+            return true;
+        }
+        if (!(args[index] instanceof Scriptable object) || args[index] instanceof Function) {
+            throw error(where + " options must be an object like { damage: false }");
+        }
+        Object raw = ScriptableObject.getProperty(object, "damage");
+        if (raw == Scriptable.NOT_FOUND || raw == null || raw == Undefined.instance) {
+            return true;
+        }
+        if (!(raw instanceof Boolean value)) {
+            throw error(where + " damage must be true or false");
+        }
+        return value;
     }
 
     private static long durationArg(Object value, String where) {
@@ -851,6 +1034,8 @@ public final class ScriptManager {
         final boolean dryRun;
         final String loadSource;
         String currentSource;
+        @Nullable
+        GameEvent currentEvent;
         int counter;
 
         ScriptFile(String fileName, Scriptable scope, boolean dryRun) {

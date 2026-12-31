@@ -7,6 +7,7 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.level.Level;
+import org.jetbrains.annotations.Nullable;
 
 /**
  * Loader-specific and version-specific values, paths and game access the shared code needs.
@@ -43,6 +44,15 @@ public interface SkyrulePlatform {
 
     /** True on versions where weather is one state for the whole server. */
     boolean globalWeather();
+
+    /** Allow command actions in JSON rules and Server.command in scripts. */
+    boolean allowRuleCommands();
+
+    /**
+     * Runs a command from a rule or script. Without asPlayer the server source runs at permission level 2 in the
+     * given level; with asPlayer the player's own command source is used.
+     */
+    boolean runRuleCommand(ServerLevel level, @Nullable ServerPlayer player, String command, boolean asPlayer);
 
     int commandPermissionLevel();
 

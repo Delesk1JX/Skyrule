@@ -1,6 +1,7 @@
 package dev.delesk1jx.skyrule.core;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
@@ -366,6 +367,71 @@ class JsonRulesTest {
         assertEquals("storm", loaded.id);
         assertEquals(600L, loaded.transitionTicks);
         assertEquals(10, loaded.priority);
+    }
+
+    @Test
+    void commandAndLightningActionsParse() {
+        JsonRules.Result command = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death",
+                 "action": {"type": "command", "command": "/say Storm", "as_player": true}}
+                """));
+        RuleAction commandAction = command.rules().get(0).actions.get(0);
+        assertEquals(RuleAction.Kind.COMMAND, commandAction.kind);
+        assertEquals("say Storm", commandAction.text);
+        assertTrue(commandAction.asPlayer);
+        assertTrue(command.warnings().isEmpty());
+
+        JsonRules.Result lightning = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "join", "action": {"type": "lightning"}}
+                """));
+        RuleAction strike = lightning.rules().get(0).actions.get(0);
+        assertEquals(RuleAction.Kind.LIGHTNING, strike.kind);
+        assertFalse(strike.hasPosition());
+        assertTrue(strike.damage);
+        assertTrue(lightning.warnings().isEmpty());
+
+        JsonRules.Result placed = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "sunrise",
+                 "action": {"type": "lightning", "x": 10.5, "y": 64, "z": -3, "damage": false}}
+                """));
+        RuleAction placedStrike = placed.rules().get(0).actions.get(0);
+        assertTrue(placedStrike.hasPosition());
+        assertEquals(10.5, placedStrike.x);
+        assertEquals(64.0, placedStrike.y);
+        assertEquals(-3.0, placedStrike.z);
+        assertFalse(placedStrike.damage);
+        assertTrue(placed.warnings().isEmpty());
+
+        JsonRules.Result playerlessStrike = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "sunrise", "action": {"type": "lightning"}}
+                """));
+        assertEquals(1, playerlessStrike.warnings().size());
+        assertTrue(playerlessStrike.warnings().get(0).contains("lightning"));
+
+        JsonRules.Result playerlessCommand = JsonRules.parse(RULE_ID, json("""
+                {"trigger": "sunrise", "action": {"type": "command", "command": "say hi", "as_player": true}}
+                """));
+        assertEquals(1, playerlessCommand.warnings().size());
+        assertTrue(playerlessCommand.warnings().get(0).contains("as_player"));
+
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "command", "command": "  "}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "command", "command": "say hi", "as_player": "yes"}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "command", "command": "say hi", "extra": true}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "lightning", "x": 1, "y": 2}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "lightning", "x": "one", "y": 2, "z": 3}}
+                """)));
+        assertThrows(RuntimeException.class, () -> JsonRules.parse(RULE_ID, json("""
+                {"trigger": "death", "action": {"type": "lightning", "damage": "no"}}
+                """)));
     }
 
     @Test

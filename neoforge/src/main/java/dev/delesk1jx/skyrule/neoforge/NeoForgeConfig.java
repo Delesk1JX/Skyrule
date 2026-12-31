@@ -8,6 +8,7 @@ public final class NeoForgeConfig {
     public static final ModConfigSpec.BooleanValue PERSONAL_WEATHER;
     public static final ModConfigSpec.ConfigValue<String> LANGUAGE;
     public static final ModConfigSpec.BooleanValue STRICT_RELOAD;
+    public static final ModConfigSpec.BooleanValue ALLOW_RULE_COMMANDS;
     public static final ModConfigSpec.IntValue COMMAND_PERMISSION_LEVEL;
     public static final ModConfigSpec.IntValue SCRIPT_HANDLER_INSTRUCTIONS;
     public static final ModConfigSpec.IntValue SCRIPT_LOAD_INSTRUCTIONS;
@@ -35,6 +36,9 @@ public final class NeoForgeConfig {
         STRICT_RELOAD = builder
                 .comment("If true, /skyrule reload keeps the previous rules and defaults when a rule or script has errors.")
                 .define("strictReload", false);
+        ALLOW_RULE_COMMANDS = builder
+                .comment("Allow command actions in JSON rules and Server.command in scripts. Disabled by default.")
+                .define("allowRuleCommands", false);
         builder.pop();
 
         builder.push("scripts");

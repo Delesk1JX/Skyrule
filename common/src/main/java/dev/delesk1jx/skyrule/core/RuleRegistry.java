@@ -115,6 +115,7 @@ public final class RuleRegistry {
             return Outcome.COOLDOWN;
         }
         rule.markFired(gameTime, event);
+        engine.recordRuleCooldown(rule);
         try {
             rule.runner.run(event, rule);
         } catch (RuntimeException exception) {

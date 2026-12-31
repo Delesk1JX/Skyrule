@@ -1,5 +1,9 @@
 package dev.delesk1jx.skyrule.fabric;
 
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 import dev.delesk1jx.skyrule.platform.SkyrulePlatform;
 import java.nio.file.Path;
 import net.fabricmc.loader.api.FabricLoader;
@@ -107,4 +111,25 @@ public final class FabricPlatform implements SkyrulePlatform {
     public int scriptMaxCallDepth() {
         return FabricConfig.values().scriptMaxCallDepth;
     }
+    @Override
+    public boolean allowRuleCommands() {
+        return FabricConfig.values().allowRuleCommands;
+    }
+
+    @Override
+    public boolean runRuleCommand(ServerLevel level, @Nullable ServerPlayer player, String command, boolean asPlayer) {
+        if (asPlayer) {
+            if (player == null) {
+                return false;
+            }
+            level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
+            return true;
+        }
+        CommandSourceStack source = level.getServer().createCommandSourceStack()
+                .withLevel(level)
+                .withPermission(2);
+        level.getServer().getCommands().performPrefixedCommand(source, command);
+        return true;
+    }
 }
+

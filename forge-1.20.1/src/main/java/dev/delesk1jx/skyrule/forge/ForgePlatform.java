@@ -1,5 +1,9 @@
 package dev.delesk1jx.skyrule.forge;
 
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import org.jetbrains.annotations.Nullable;
 import dev.delesk1jx.skyrule.forge.mixin.LevelAccessorMixin;
 import dev.delesk1jx.skyrule.platform.SkyrulePlatform;
 import dev.delesk1jx.skyrule.platform.WeatherStore;
@@ -112,4 +116,25 @@ public final class ForgePlatform implements SkyrulePlatform {
     public int scriptMaxCallDepth() {
         return ForgeConfig.SCRIPT_STACK_DEPTH.get();
     }
+    @Override
+    public boolean allowRuleCommands() {
+        return ForgeConfig.ALLOW_RULE_COMMANDS.get();
+    }
+
+    @Override
+    public boolean runRuleCommand(ServerLevel level, @Nullable ServerPlayer player, String command, boolean asPlayer) {
+        if (asPlayer) {
+            if (player == null) {
+                return false;
+            }
+            level.getServer().getCommands().performPrefixedCommand(player.createCommandSourceStack(), command);
+            return true;
+        }
+        CommandSourceStack source = level.getServer().createCommandSourceStack()
+                .withLevel(level)
+                .withPermission(2);
+        level.getServer().getCommands().performPrefixedCommand(source, command);
+        return true;
+    }
 }
+

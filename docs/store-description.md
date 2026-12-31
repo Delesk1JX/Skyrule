@@ -1,8 +1,6 @@
 # Skyrule
 
-## Store summaries
-
-Same short summary for CurseForge and Modrinth (82 characters):
+## Summaries
 
 > Set weather rules, trigger storms on events, script the sky in JSON or JavaScript.
 
@@ -60,11 +58,3 @@ The [scripts guide](https://github.com/Delesk1JX/Skyrule/blob/main/docs/scripts.
 | `/skyrule trigger <id> [player]` | Fire a `command` trigger |
 | `/skyrule rules` | List loaded rules and load warnings |
 | `/skyrule reload` | Reload datapacks and scripts |
-
-## Supported versions
-
-| Minecraft | Loaders |
-| --- | --- |
-| 1.20.1 | Forge, Fabric |
-| 1.21.1 | NeoForge, Fabric |
-| 26.1.2 | NeoForge, Fabric |

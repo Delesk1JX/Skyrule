@@ -68,9 +68,3 @@ The [scripts guide](https://github.com/Delesk1JX/Skyrule/blob/main/docs/scripts.
 | 1.20.1 | Forge, Fabric |
 | 1.21.1 | NeoForge, Fabric |
 | 26.1.2 | NeoForge, Fabric |
-
-## Dependencies
-
-- **Fabric:** Fabric API is required.
-- **NeoForge and Forge:** only the loader and Minecraft itself, nothing else.
-- Rhino 1.9.3 is bundled inside the jar, you do not need to install it separately.

@@ -6,7 +6,7 @@
 
 <img src="https://img.shields.io/badge/Minecraft-1.20.1%20%7C%201.21.1%20%7C%2026.1.2-62B47A?style=for-the-badge" alt="Minecraft 1.20.1, 1.21.1 and 26.1.2"/> <img src="https://img.shields.io/badge/Loaders-Forge%20%C2%B7%20Fabric%20%C2%B7%20NeoForge-DF8A3A?style=for-the-badge" alt="Forge, Fabric and NeoForge"/> <a href="https://github.com/Delesk1JX/Skyrule/releases/tag/v0.3.0"><img src="https://img.shields.io/badge/Release-v0.3.0-2F80ED?style=for-the-badge" alt="Release v0.3.0"/></a> <img src="https://img.shields.io/badge/License-MIT-blue?style=for-the-badge" alt="MIT"/>
 
-<a href="https://modrinth.com/mod/skyrule"><img src="https://img.shields.io/badge/Modrinth-00AF5C?style=for-the-badge" alt="Modrinth"/></a> <a href="https://www.curseforge.com/minecraft/mc-mods/skyrule"><img src="https://img.shields.io/badge/CurseForge-F16436?style=for-the-badge" alt="CurseForge"/></a>
+<a href="https://www.curseforge.com/minecraft/mc-mods/skyrule"><img src="https://img.shields.io/badge/CurseForge-F16436?style=for-the-badge" alt="CurseForge"/></a>
 
 <img src="https://img.shields.io/badge/English-3F3D42?style=for-the-badge" alt="English"/> <a href="README.ru.md"><img src="https://img.shields.io/badge/%D0%A0%D1%83%D1%81%D1%81%D0%BA%D0%B8%D0%B9-98938F?style=for-the-badge" alt="Русский"/></a>
 
@@ -16,7 +16,7 @@
 
 </div>
 
-> **Release 0.3.0 is out.** Download the jar for your Minecraft version and loader from [Modrinth](https://modrinth.com/mod/skyrule), [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) or [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.3.0). It adds every trigger to scripts, `lightning` actions, `Server.command` and a `command` action for JSON rules (off by default), and keeps cooldowns across restarts. The 0.1.0 release jars were checked on production servers with NeoForge 1.21.1 and Fabric 26.1.2. On 26.1.2 weather is server-wide, see below.
+> **Release 0.3.0 is out.** Download the jar for your Minecraft version and loader from [CurseForge](https://www.curseforge.com/minecraft/mc-mods/skyrule) or [GitHub Releases](https://github.com/Delesk1JX/Skyrule/releases/tag/v0.3.0). It adds every trigger to scripts, `lightning` actions, `Server.command` and a `command` action for JSON rules (off by default), and keeps cooldowns across restarts. The 0.1.0 release jars were checked on production servers with NeoForge 1.21.1 and Fabric 26.1.2. On 26.1.2 weather is server-wide, see below.
 
 ## What it does
 
